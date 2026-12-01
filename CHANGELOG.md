@@ -2,6 +2,30 @@
 
 All notable changes to `segmenteverygrain` are documented here.
 
+## [Unreleased]
+
+### Changed
+
+- **Faster SAM post-processing.** `one_point_prompt` computes the connected
+  components and the contour of each mask within the mask's bounding box
+  instead of over the whole image, and `collect_polygon_from_mask` counts the
+  U-Net labels under a mask in a single pass. On the 2000 x 1500 pixel Barton
+  Creek example, `predict_large_image` takes about 45% less time (26 s to
+  14.5 s on an Apple M-series GPU); grains away from the image edges are
+  unchanged.
+
+### Fixed
+
+- **Outlines of grains that touch the image edge.** In `one_point_prompt`,
+  the test for edge contact checked a single corner pixel for the right edge,
+  so the contour of a grain touching only the right edge was left open. In
+  addition, the outline of every edge-touching grain was shifted by one pixel
+  along each axis on which it did not touch the top or the left edge. The
+  contour is now closed along all four edges and is not shifted. Only
+  edge-touching grains are affected: their outlines move by one pixel, and
+  the areas of right-edge grains increase slightly. Results obtained with
+  `remove_edge_grains=True` are unchanged.
+
 ## [0.6.0]
 
 The deep-learning backend moved from TensorFlow/Keras to PyTorch. The U-Net,

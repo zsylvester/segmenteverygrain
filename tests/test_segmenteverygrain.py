@@ -330,6 +330,69 @@ class TestCalculateIoU(unittest.TestCase):
         self.assertEqual(iou, 1.0)
 
 
+class _FixedMaskPredictor:
+    """Stands in for the SAM predictor: always returns the given mask."""
+
+    def __init__(self, mask):
+        self.mask = mask
+
+    def predict(self, point_coords, point_labels, multimask_output):
+        masks = np.array([self.mask.astype(np.float32)])
+        return masks, np.array([1.0]), None
+
+
+class TestOnePointPrompt(unittest.TestCase):
+
+    def setUp(self):
+        self.image = np.zeros((40, 60, 3), dtype=np.uint8)
+
+    def _contour(self, rows, cols):
+        mask = np.zeros(self.image.shape[:2], dtype=bool)
+        mask[rows, cols] = True
+        sx, sy, out = seg.one_point_prompt(
+            30, 20, self.image, _FixedMaskPredictor(mask)
+        )
+        return np.asarray(sx), np.asarray(sy), mask, out
+
+    def test_interior_mask(self):
+        sx, sy, mask, out = self._contour(slice(10, 20), slice(15, 35))
+        np.testing.assert_array_equal(out, mask)
+        self.assertEqual((sx[0], sy[0]), (sx[-1], sy[-1]))
+        self.assertAlmostEqual(Polygon(np.c_[sx, sy]).area, 10 * 20, delta=2)
+        self.assertEqual((sx.min(), sx.max()), (14.5, 34.5))
+        self.assertEqual((sy.min(), sy.max()), (9.5, 19.5))
+
+    def test_mask_touching_each_edge(self):
+        # (rows, cols, expected x range, expected y range)
+        cases = {
+            "top": (slice(0, 10), slice(15, 35), (14.5, 34.5), (-0.5, 9.5)),
+            "bottom": (slice(30, 40), slice(15, 35), (14.5, 34.5), (29.5, 39.5)),
+            "left": (slice(10, 20), slice(0, 20), (-0.5, 19.5), (9.5, 19.5)),
+            "right": (slice(10, 20), slice(40, 60), (39.5, 59.5), (9.5, 19.5)),
+        }
+        for edge, (rows, cols, xlim, ylim) in cases.items():
+            with self.subTest(edge=edge):
+                sx, sy, mask, out = self._contour(rows, cols)
+                np.testing.assert_array_equal(out, mask)
+                # the contour is closed along the image edge and not shifted
+                self.assertEqual((sx[0], sy[0]), (sx[-1], sy[-1]))
+                self.assertAlmostEqual(
+                    Polygon(np.c_[sx, sy]).area, 10 * 20, delta=2
+                )
+                self.assertEqual((sx.min(), sx.max()), xlim)
+                self.assertEqual((sy.min(), sy.max()), ylim)
+
+    def test_keeps_largest_component(self):
+        mask = np.zeros(self.image.shape[:2], dtype=bool)
+        mask[5:15, 5:25] = True
+        mask[30:33, 50:53] = True
+        _, _, out = seg.one_point_prompt(
+            10, 10, self.image, _FixedMaskPredictor(mask)
+        )
+        self.assertEqual(out.sum(), 10 * 20)
+        self.assertFalse(out[30:33, 50:53].any())
+
+
 class TestPickMostSimilarPolygon(unittest.TestCase):
 
     def setUp(self):

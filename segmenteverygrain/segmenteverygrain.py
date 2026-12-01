@@ -469,41 +469,39 @@ def one_point_prompt(x, y, image, predictor, ax=False):
         masks = new_masks
         scores = new_scores
         ind = np.argmax(scores)
-        temp_labels, n_elems = measure.label(
-            masks[ind], return_num=True, connectivity=1
-        )
-        if (
-            n_elems > 1
-        ):  # if the mask has more than one element, find the largest one and delete the rest
-            mask = masks[ind]
-            # Find the object with the largest area
-            label_counts = np.bincount(temp_labels.ravel())
-            largest_label = np.argmax(label_counts[1:]) + 1
-            mask[temp_labels != largest_label] = 0
-        else:
-            mask = masks[ind]
-        contours = measure.find_contours(mask, 0.5)
-        if len(contours) > 0:
-            sx = contours[0][:, 1]
-            sy = contours[0][:, 0]
-        else:
-            sx = []
-            sy = []
-        if (
-            np.any(mask[0, :])
-            or np.any(mask[-1, :])
-            or np.any(mask[:, 0])
-            or np.any(mask[0, -1])
-        ):
-            mask = np.pad(mask, 1, mode="constant")
-            contours = measure.find_contours(mask, 0.5)
-            sx = contours[0][:, 1]
-            sy = contours[0][:, 0]
-            if np.any(mask[1, :]):
-                sy = sy - 1
-            if np.any(mask[:, 1]):
-                sx = sx - 1
-            mask = mask[1:-1, 1:-1]
+        mask = masks[ind]
+        # The mask of one grain covers a small part of the image, so the
+        # connected components and the contour are computed only within its
+        # bounding box.
+        rows = np.flatnonzero(np.any(mask, axis=1))
+        cols = np.flatnonzero(np.any(mask, axis=0))
+        sx = []
+        sy = []
+        if len(rows) > 0:
+            r0, r1 = rows[0], rows[-1] + 1
+            c0, c1 = cols[0], cols[-1] + 1
+            local = mask[r0:r1, c0:c1]  # a view: edits below change `mask`
+            temp_labels, n_elems = measure.label(
+                local, return_num=True, connectivity=1
+            )
+            if (
+                n_elems > 1
+            ):  # if the mask has more than one element, find the largest one and delete the rest
+                # Find the object with the largest area
+                label_counts = np.bincount(temp_labels.ravel())
+                largest_label = np.argmax(label_counts[1:]) + 1
+                local[temp_labels != largest_label] = 0
+            # The contour is traced on the bounding box padded with zeros on
+            # all sides. Away from the image edges this is identical to
+            # tracing it on the full image; where the mask touches an image
+            # edge (any of the four), the padding closes the contour along
+            # that edge. The one-pixel offset of the padding is then removed.
+            contours = measure.find_contours(
+                np.pad(local, 1, mode="constant"), 0.5
+            )
+            if len(contours) > 0:
+                sx = contours[0][:, 1] - 1 + c0
+                sy = contours[0][:, 0] - 1 + r0
         if len(sx) > 0 and ax:
             color = np.concatenate([np.random.random(3), np.array([0.6])], axis=0)
             ax.fill(sx, sy, facecolor=color, edgecolor="k", alpha=0.5)
@@ -944,12 +942,8 @@ def collect_polygon_from_mask(
     list
         Updated list of polygons representing grains.
     """
-    labels_in_mask = np.unique(labels[mask])
-    large_labels_in_mask = [
-        label
-        for label in labels_in_mask
-        if len(labels[mask][labels[mask] == label]) >= min_area
-    ]
+    labels_in_mask, label_counts = np.unique(labels[mask], return_counts=True)
+    large_labels_in_mask = labels_in_mask[label_counts >= min_area]
     # skip masks that (1) cover too many objects of significant size in the Unet output and (2) masks that are mostly background:
     if (
         len(large_labels_in_mask) < max_n_large_grains
