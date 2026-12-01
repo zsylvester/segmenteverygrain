@@ -14,6 +14,17 @@ All notable changes to `segmenteverygrain` are documented here.
   14.5 s on an Apple M-series GPU); grains away from the image edges are
   unchanged.
 
+- **SAM prompts are processed in batches.** `sam_segmentation` (and
+  therefore `predict_large_image`) now sends 16 point prompts at a time
+  through the SAM mask decoder, using the new `batch_point_prompts` function,
+  instead of one call per prompt with `one_point_prompt`. The best mask of
+  each prompt is selected on the model's device, so that only one mask per
+  prompt is copied to memory. The grains are identical to those of the
+  one-at-a-time version; together with the faster post-processing, the Barton
+  Creek example takes about 9 s instead of 26 s, and the 1280 x 960 pixel
+  Torrey Pines example about 5 s. `one_point_prompt` is unchanged and still
+  used for interactive prompts.
+
 ### Fixed
 
 - **Outlines of grains that touch the image edge.** In `one_point_prompt`,

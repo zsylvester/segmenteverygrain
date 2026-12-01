@@ -420,6 +420,128 @@ def labels_to_polygons(
     return polygons
 
 
+def _largest_component_contour(mask):
+    """
+    Keep the largest connected component of a mask and trace its outline.
+
+    Parameters
+    ----------
+    mask : numpy.ndarray
+        2D mask of one grain (boolean or 0/1 values). It is modified in
+        place: all connected components except the largest one are removed.
+
+    Returns
+    -------
+    sx, sy : numpy.ndarray or list
+        The x- and y-coordinates of the contour (empty lists if the mask is
+        empty).
+    """
+    # The mask of one grain covers a small part of the image, so the
+    # connected components and the contour are computed only within its
+    # bounding box.
+    rows = np.flatnonzero(np.any(mask, axis=1))
+    cols = np.flatnonzero(np.any(mask, axis=0))
+    sx = []
+    sy = []
+    if len(rows) > 0:
+        r0, r1 = rows[0], rows[-1] + 1
+        c0, c1 = cols[0], cols[-1] + 1
+        local = mask[r0:r1, c0:c1]  # a view: edits below change `mask`
+        temp_labels, n_elems = measure.label(local, return_num=True, connectivity=1)
+        if n_elems > 1:
+            # if the mask has more than one element, find the largest one and delete the rest
+            label_counts = np.bincount(temp_labels.ravel())
+            largest_label = np.argmax(label_counts[1:]) + 1
+            local[temp_labels != largest_label] = 0
+        # The contour is traced on the bounding box padded with zeros on
+        # all sides. Away from the image edges this is identical to
+        # tracing it on the full image; where the mask touches an image
+        # edge (any of the four), the padding closes the contour along
+        # that edge. The one-pixel offset of the padding is then removed.
+        contours = measure.find_contours(np.pad(local, 1, mode="constant"), 0.5)
+        if len(contours) > 0:
+            sx = contours[0][:, 1] - 1 + c0
+            sy = contours[0][:, 0] - 1 + r0
+    return sx, sy
+
+
+def batch_point_prompts(coords, image, predictor, batch_size: int = 16):
+    """
+    Perform SAM segmentation for many single-point prompts, several at a time.
+
+    Gives the same result for each prompt as :func:`one_point_prompt`, but
+    sends ``batch_size`` prompts through the SAM mask decoder in one call and
+    selects the best mask of each prompt on the model's device, which is
+    several times faster than one call per prompt.
+
+    Parameters
+    ----------
+    coords : numpy.ndarray
+        Array of shape ``(N, 2)`` with the x- and y-coordinates of the prompts.
+    image : numpy.ndarray
+        The input image (already set on the predictor with ``set_image``).
+    predictor : SAM2ImagePredictor
+        The SAM predictor.
+    batch_size : int, default 16
+        Number of prompts per call. Larger values need more memory (three
+        full-resolution masks are computed per prompt) and are not much
+        faster.
+
+    Yields
+    ------
+    sx, sy : numpy.ndarray or list
+        The x- and y-coordinates of the contour points of one prompt's mask.
+    mask : numpy.ndarray
+        The segmented mask (boolean) for that prompt.
+    """
+    import torch
+
+    coords = np.asarray(coords, dtype=np.float32).reshape(-1, 2)
+    if not (hasattr(predictor, "_prep_prompts") and hasattr(predictor, "_predict")):
+        # Not a SAM 2 image predictor with the batched entry points:
+        # fall back to one call per prompt.
+        for x, y in coords:
+            yield one_point_prompt(x, y, image, predictor)
+        return
+    n_pixels = image.shape[0] * image.shape[1]
+    for start in range(0, len(coords), batch_size):
+        points = coords[start : start + batch_size]
+        with torch.no_grad():
+            _, unnorm_coords, labels, _ = predictor._prep_prompts(
+                points[:, None, :],
+                np.ones((len(points), 1), dtype=np.int32),
+                None,
+                None,
+                True,
+            )
+            # masks: (B, 3, H, W) boolean; scores: (B, 3)
+            masks, scores, _ = predictor._predict(
+                unnorm_coords, labels, None, None, multimask_output=True
+            )
+            areas = masks.flatten(2).sum(2).cpu().numpy()
+            scores = scores.float().cpu().numpy()
+            best = []
+            for j in range(len(points)):
+                # as in one_point_prompt: skip masks that are very large
+                # compared to the image, then take the highest score
+                valid = np.flatnonzero(areas[j] / n_pixels <= 0.5)
+                best.append(
+                    valid[np.argmax(scores[j][valid])] if len(valid) > 0 else -1
+                )
+            chosen = [
+                masks[j, k].cpu().numpy() if k >= 0 else None
+                for j, k in enumerate(best)
+            ]
+        del masks
+        for mask in chosen:
+            if mask is None:
+                yield [], [], np.zeros(image.shape[:2], dtype=bool)
+                continue
+            mask = np.ascontiguousarray(mask, dtype=bool)
+            sx, sy = _largest_component_contour(mask)
+            yield sx, sy, mask
+
+
 def one_point_prompt(x, y, image, predictor, ax=False):
     """
     Perform SAM segmentation using a single point prompt.
@@ -470,38 +592,7 @@ def one_point_prompt(x, y, image, predictor, ax=False):
         scores = new_scores
         ind = np.argmax(scores)
         mask = masks[ind]
-        # The mask of one grain covers a small part of the image, so the
-        # connected components and the contour are computed only within its
-        # bounding box.
-        rows = np.flatnonzero(np.any(mask, axis=1))
-        cols = np.flatnonzero(np.any(mask, axis=0))
-        sx = []
-        sy = []
-        if len(rows) > 0:
-            r0, r1 = rows[0], rows[-1] + 1
-            c0, c1 = cols[0], cols[-1] + 1
-            local = mask[r0:r1, c0:c1]  # a view: edits below change `mask`
-            temp_labels, n_elems = measure.label(
-                local, return_num=True, connectivity=1
-            )
-            if (
-                n_elems > 1
-            ):  # if the mask has more than one element, find the largest one and delete the rest
-                # Find the object with the largest area
-                label_counts = np.bincount(temp_labels.ravel())
-                largest_label = np.argmax(label_counts[1:]) + 1
-                local[temp_labels != largest_label] = 0
-            # The contour is traced on the bounding box padded with zeros on
-            # all sides. Away from the image edges this is identical to
-            # tracing it on the full image; where the mask touches an image
-            # edge (any of the four), the padding closes the contour along
-            # that edge. The one-pixel offset of the padding is then removed.
-            contours = measure.find_contours(
-                np.pad(local, 1, mode="constant"), 0.5
-            )
-            if len(contours) > 0:
-                sx = contours[0][:, 1] - 1 + c0
-                sy = contours[0][:, 0] - 1 + r0
+        sx, sy = _largest_component_contour(mask)
         if len(sx) > 0 and ax:
             color = np.concatenate([np.random.random(3), np.array([0.6])], axis=0)
             ax.fill(sx, sy, facecolor=color, edgecolor="k", alpha=0.5)
@@ -788,10 +879,9 @@ def sam_segmentation(
     predictor.set_image(image)
     all_grains = []
     print("creating masks using SAM...")
-    for i in trange(len(coords[:, 0])):
-        x = coords[i, 0]
-        y = coords[i, 1]
-        sx, sy, mask = one_point_prompt(x, y, image, predictor)
+    for sx, sy, mask in tqdm(
+        batch_point_prompts(coords[:, :2], image, predictor), total=len(coords)
+    ):
         if np.max(mask) > 0:
             if remove_edge_grains:
                 # Determine which edges to check based on keep_edges

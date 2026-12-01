@@ -71,6 +71,7 @@ Model Prediction
 .. autofunction:: segmenteverygrain.labels_to_polygons
 .. autofunction:: segmenteverygrain.sam_segmentation
 .. autofunction:: segmenteverygrain.one_point_prompt
+.. autofunction:: segmenteverygrain.batch_point_prompts
 .. autofunction:: segmenteverygrain.two_point_prompt
 
 Polygon Operations

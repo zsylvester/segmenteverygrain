@@ -393,6 +393,85 @@ class TestOnePointPrompt(unittest.TestCase):
         self.assertFalse(out[30:33, 50:53].any())
 
 
+class _BatchedMaskPredictor:
+    """
+    Stands in for SAM2ImagePredictor: each prompt gets three candidate masks
+    (a rectangle around the point, a smaller one, and the whole image) through
+    both the one-prompt ``predict`` and the batched ``_predict`` entry points.
+    """
+
+    def __init__(self, shape):
+        self.shape = shape
+        self.batch_sizes = []
+
+    def _candidates(self, x, y):
+        masks = np.zeros((3, *self.shape), dtype=bool)
+        r, c = int(y), int(x)
+        masks[0, max(r - 6, 0) : r + 6, max(c - 9, 0) : c + 9] = True
+        masks[1, max(r - 2, 0) : r + 2, max(c - 2, 0) : c + 2] = True
+        masks[2] = True  # too large: must never be chosen
+        return masks, np.array([0.8, 0.5, 0.99], dtype=np.float32)
+
+    def predict(self, point_coords, point_labels, multimask_output):
+        masks, scores = self._candidates(*point_coords[0])
+        return masks.astype(np.float32), scores, None
+
+    def _prep_prompts(self, point_coords, point_labels, box, mask_logits, normalize):
+        return None, torch.as_tensor(point_coords), torch.as_tensor(point_labels), None
+
+    def _predict(self, coords, labels, boxes, mask_input, multimask_output=True):
+        self.batch_sizes.append(len(coords))
+        out = [self._candidates(*xy[0].tolist()) for xy in coords]
+        masks = torch.from_numpy(np.stack([m for m, _ in out]))
+        scores = torch.from_numpy(np.stack([s for _, s in out]))
+        return masks, scores, None
+
+
+class TestBatchPointPrompts(unittest.TestCase):
+
+    def setUp(self):
+        self.image = np.zeros((40, 60, 3), dtype=np.uint8)
+        # includes prompts whose masks touch the image edges
+        self.coords = np.array(
+            [[30, 20], [3, 20], [57, 20], [30, 2], [30, 38], [12, 9], [48, 31]]
+        )
+
+    def test_matches_one_point_prompt(self):
+        predictor = _BatchedMaskPredictor(self.image.shape[:2])
+        results = list(
+            seg.batch_point_prompts(self.coords, self.image, predictor, batch_size=3)
+        )
+        self.assertEqual(predictor.batch_sizes, [3, 3, 1])
+        self.assertEqual(len(results), len(self.coords))
+        for (x, y), (sx, sy, mask) in zip(self.coords, results):
+            ex, ey, emask = seg.one_point_prompt(x, y, self.image, predictor)
+            np.testing.assert_array_equal(mask, emask)
+            np.testing.assert_array_equal(sx, ex)
+            np.testing.assert_array_equal(sy, ey)
+            self.assertEqual(mask.dtype, bool)
+            self.assertLess(mask.sum(), mask.size / 2)
+
+    def test_falls_back_without_batched_predictor(self):
+        mask = np.zeros(self.image.shape[:2], dtype=bool)
+        mask[10:20, 15:35] = True
+        results = list(
+            seg.batch_point_prompts(
+                self.coords[:2], self.image, _FixedMaskPredictor(mask)
+            )
+        )
+        self.assertEqual(len(results), 2)
+        for sx, sy, out in results:
+            np.testing.assert_array_equal(out, mask)
+            self.assertGreater(len(sx), 0)
+
+    def test_no_prompts(self):
+        predictor = _BatchedMaskPredictor(self.image.shape[:2])
+        empty = np.zeros((0, 2))
+        self.assertEqual(
+            list(seg.batch_point_prompts(empty, self.image, predictor)), []
+        )
+
+
 class TestPickMostSimilarPolygon(unittest.TestCase):
 
     def setUp(self):
