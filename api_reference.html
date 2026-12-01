@@ -1589,6 +1589,34 @@ If None, all edges are treated according to remove_edge_grains. Default is None.
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="segmenteverygrain.batch_point_prompts">
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">batch_point_prompts</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coords</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">image</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">predictor</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">16</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.batch_point_prompts" title="Link to this definition">¶</a></dt>
+<dd><p>Perform SAM segmentation for many single-point prompts, several at a time.</p>
+<p>Gives the same result for each prompt as <a class="reference internal" href="#segmenteverygrain.one_point_prompt" title="segmenteverygrain.one_point_prompt"><code class="xref py py-func docutils literal notranslate"><span class="pre">one_point_prompt()</span></code></a>, but
+sends <code class="docutils literal notranslate"><span class="pre">batch_size</span></code> prompts through the SAM mask decoder in one call and
+selects the best mask of each prompt on the model’s device, which is
+several times faster than one call per prompt.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>coords</strong> (<em>numpy.ndarray</em>) – Array of shape <code class="docutils literal notranslate"><span class="pre">(N,</span> <span class="pre">2)</span></code> with the x- and y-coordinates of the prompts.</p></li>
+<li><p><strong>image</strong> (<em>numpy.ndarray</em>) – The input image (already set on the predictor with <code class="docutils literal notranslate"><span class="pre">set_image</span></code>).</p></li>
+<li><p><strong>predictor</strong> (<em>SAM2ImagePredictor</em>) – The SAM predictor.</p></li>
+<li><p><strong>batch_size</strong> (<em>int</em><em>, </em><em>default 16</em>) – Number of prompts per call. Larger values need more memory (three
+full-resolution masks are computed per prompt) and are not much
+faster.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Yields<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>sx, sy</strong> (<em>numpy.ndarray or list</em>) – The x- and y-coordinates of the contour points of one prompt’s mask.</p></li>
+<li><p><strong>mask</strong> (<em>numpy.ndarray</em>) – The segmented mask (boolean) for that prompt.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="segmenteverygrain.two_point_prompt">
 <span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">two_point_prompt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">image</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">predictor</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ax</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.two_point_prompt" title="Link to this definition">¶</a></dt>
 <dd><p>Perform a two-point-prompt-based segmentation using the SAM model.
