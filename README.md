@@ -78,6 +78,8 @@ The interactive editing interface (`GrainPlot`) provides the following controls:
 - **Esc**: Clear all selections and prompts
 - **Ctrl** (hold): Temporarily hide grain masks
 
+Grains can be colored by any of their measured properties (size, shape, direction of the major axis) with the `color_by` parameter of `GrainPlot` or its `set_color_by` method. On large images, new grains are outlined by giving SAM a 2000 x 2000 pixel window around the click rather than the whole image, which keeps the outlines sharp.
+
 The screen recording below shows how new grains can be added and objects that are not proper grains can be deleted. The green dots are 'grain' prompts (Alt + Left-click); the red dots are background prompts (Alt + Right-click).
 
 https://github.com/user-attachments/assets/9884c6cd-0b53-45f2-8c87-33e7f4665714

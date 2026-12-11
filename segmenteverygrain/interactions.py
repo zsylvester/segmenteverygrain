@@ -32,6 +32,25 @@ mplstyle.use('fast')
 
 # Default colormap for grain visualization
 DEFAULT_COLORMAP = 'tab20'
+# Default colormaps when grains are colored by a property
+DEFAULT_PROPERTY_COLORMAP = 'viridis'
+DEFAULT_CYCLIC_COLORMAP = 'hsv'
+# Color of grains for which the property is not available
+UNMEASURED_COLOR = (0.5, 0.5, 0.5, 1.0)
+# Properties that are directions of an axis: {name: period}
+CYCLIC_PROPERTIES = {'orientation': np.pi, 'major_axis_bearing': 180.}
+# Properties that are colored on a logarithmic scale: {name: dimensionality}
+SIZE_PROPERTIES = {
+    'area': 2,
+    'major_axis_length': 1,
+    'minor_axis_length': 1,
+    'perimeter': 1}
+# Properties that are measured from the outline by Grain.measure_shape()
+SHAPE_PROPERTIES = ('sphericity', 'solidity', 'roundness')
+# Grains less elongated than this have no direction to color
+MIN_ELONGATION = 1.2
+# Side of the window given to SAM around a prompt, in pixels
+PROMPT_WINDOW_SIZE = 2000
 
 # HACK: Bypass large image restriction
 Image.MAX_IMAGE_PIXELS = None
@@ -331,6 +350,327 @@ class Grain(object):
         return patch
 
 
+class GrainColorScale(object):
+    '''
+    Maps the values of a grain property to colors.
+
+    Sizes (area, axis lengths, perimeter) are placed on a logarithmic scale,
+    directions (orientation, major axis bearing) on a cyclic one, and
+    everything else on a linear scale. The ends of the logarithmic and linear
+    scales are percentiles of the values, so that a few stray grains do not
+    use up the colors; grains beyond them take the end colors.
+    '''
+
+    def __init__(self,
+                 values: np.ndarray,
+                 name: str,
+                 cmap: str = None,
+                 percentiles: tuple[float, float] = (2., 98.)):
+        '''
+        Parameters
+        ----------
+        values : np.ndarray
+            Values of the property that set the range of the scale.
+            Values that are not finite are ignored.
+        name : str
+            Name of the property (e.g., 'major_axis_length').
+        cmap : str, optional
+            Name of a matplotlib colormap. Defaults to 'hsv' for
+            directions and 'viridis' for other properties.
+        percentiles : (float, float), default (2, 98)
+            Percentiles of the values at the two ends of the colors.
+        '''
+        self.name = name
+        self.cyclic = name in CYCLIC_PROPERTIES
+        if cmap is None:
+            cmap = (DEFAULT_CYCLIC_COLORMAP if self.cyclic
+                    else DEFAULT_PROPERTY_COLORMAP)
+        try:
+            self.cmap = plt.get_cmap(cmap)
+        except ValueError:
+            logger.warning(f'Unknown colormap "{cmap}", using a default.')
+            self.cmap = plt.get_cmap(
+                DEFAULT_CYCLIC_COLORMAP if self.cyclic
+                else DEFAULT_PROPERTY_COLORMAP)
+        values = np.asarray(values, dtype=float).ravel()
+        values = np.sort(values[np.isfinite(values)])
+        self.log = (name in SIZE_PROPERTIES
+                    and len(values) > 0 and values[0] > 0)
+        self.clipped = False
+        if self.cyclic:
+            # One full turn of the axis: -pi/2..pi/2 or 0..180 degrees
+            period = CYCLIC_PROPERTIES[name]
+            self.low = -period / 2 if name == 'orientation' else 0.
+            self.high = self.low + period
+        elif len(values) == 0:
+            self.low, self.high = 0., 1.
+        else:
+            # Nearest-rank percentiles
+            n = len(values) - 1
+            low = values[int(round(n * percentiles[0] / 100.))]
+            high = values[int(round(n * percentiles[1] / 100.))]
+            narrow = (high <= low * 1.001) if self.log else (high <= low)
+            if narrow:
+                low, high = values[0], values[-1]
+            self.low, self.high = float(low), float(high)
+            self.clipped = bool(values[0] < low or values[-1] > high)
+
+    def place(self, values: np.ndarray) -> np.ndarray:
+        '''
+        Where values fall between the two ends of the scale.
+
+        Parameters
+        ----------
+        values : np.ndarray
+            Values of the property.
+
+        Returns
+        -------
+        places : np.ndarray
+            Numbers between 0 and 1; NaN for values that are not finite.
+        '''
+        values = np.asarray(values, dtype=float)
+        places = np.full(values.shape, np.nan)
+        ok = np.isfinite(values)
+        if self.cyclic:
+            span = self.high - self.low
+            places[ok] = np.mod(values[ok] - self.low, span) / span
+            return places
+        if self.log:
+            ok &= values > 0
+            span = np.log(self.high / self.low)
+            offset = np.log(values[ok] / self.low)
+        else:
+            span = self.high - self.low
+            offset = values[ok] - self.low
+        if span > 1e-12:
+            places[ok] = np.clip(offset / span, 0., 1.)
+        else:
+            places[ok] = 0.5
+        return places
+
+    def colors(self, values: np.ndarray) -> list:
+        '''
+        Colors of the given values.
+
+        Parameters
+        ----------
+        values : np.ndarray
+            Values of the property.
+
+        Returns
+        -------
+        colors : list
+            RGBA tuples; gray for values that are not finite.
+        '''
+        places = np.atleast_1d(self.place(values))
+        return [UNMEASURED_COLOR if np.isnan(p) else self.cmap(float(p))
+                for p in places]
+
+
+def grain_property_values(grains: list, name: str) -> np.ndarray:
+    '''
+    Values of a property of the grains, for coloring them.
+
+    Grains are measured if they have not been, and their shape is measured
+    if a shape property ('sphericity', 'solidity', 'roundness') is asked for.
+    Directions are only given for grains whose major axis is at least 1.2
+    times the minor axis; a rounder grain has no direction to speak of.
+
+    Parameters
+    ----------
+    grains : list
+        List of Grain objects.
+    name : str
+        Name of the property.
+
+    Returns
+    -------
+    values : np.ndarray
+        One value for each grain; NaN where the property is not available.
+    '''
+    values = np.full(len(grains), np.nan)
+    for i, grain in enumerate(grains):
+        data = grain.measure() if grain.data is None else grain.data
+        if name in SHAPE_PROPERTIES and name not in data:
+            data = grain.measure_shape()
+        value = data.get(name, np.nan)
+        if name in CYCLIC_PROPERTIES:
+            major = data.get('major_axis_length', np.nan)
+            minor = data.get('minor_axis_length', np.nan)
+            if not (minor > 0 and major / minor >= MIN_ELONGATION):
+                value = np.nan
+        try:
+            values[i] = float(value)
+        except (TypeError, ValueError):
+            pass
+    return values
+
+
+class ClickPrompter(object):
+    '''
+    Outlines grains from prompts on images of any size.
+
+    SAM sees its input scaled to 1024 x 1024 pixels. Giving it a whole large
+    image, or a long narrow one such as a core scan, squeezes the grains, and
+    the masks come back coarse. So SAM is given a square window around the
+    prompts instead, of the size of the patches that the automatic
+    segmentation of large images uses. An image that fits in one window is
+    used whole.
+
+    The window is kept while the prompts stay well inside it, so that only
+    the first prompt in a new part of the image waits for the image encoder.
+    '''
+
+    def __init__(self,
+                 predictor: sam2.sam2_image_predictor.SAM2ImagePredictor,
+                 image: np.ndarray,
+                 window_size: int = PROMPT_WINDOW_SIZE):
+        '''
+        Parameters
+        ----------
+        predictor : sam2.sam2_image_predictor.SAM2ImagePredictor
+            SAM 2.1 predictor. If the image fits in one window and the
+            predictor already holds an image of that size (set with
+            ``predictor.set_image(image)``), that embedding is used.
+        image : np.ndarray
+            The whole image.
+        window_size : int, default 2000
+            Side of the window, in image pixels.
+        '''
+        self.predictor = predictor
+        self.image = image
+        self.window_size = int(window_size)
+        self.window = None      # (x, y, width, height) held by the predictor
+        self._features = None   # The predictor's embedding of that window
+        height, width = image.shape[:2]
+        if width <= self.window_size and height <= self.window_size:
+            held = getattr(predictor, '_orig_hw', None)
+            if (getattr(predictor, '_is_image_set', False) and held
+                    and tuple(held[-1]) == (height, width)):
+                # Trust the image that is already set, as before
+                self.window = (0, 0, width, height)
+                self._features = getattr(predictor, '_features', None)
+            else:
+                # Embed right away, so that the first click answers quickly
+                self._set_window((0, 0, width, height))
+
+    def _span(self, center: float, limit: int, side: int) -> tuple[int, int]:
+        ''' Start and length of a window along one axis of the image. '''
+        if limit <= side:
+            return 0, limit
+        start = int(round(center)) - side // 2
+        return min(max(start, 0), limit - side), side
+
+    def _holds(self, window: tuple, points: np.ndarray) -> bool:
+        '''
+        True if the points are far enough from every edge of the window
+        that is not also an edge of the image.
+        '''
+        height, width = self.image.shape[:2]
+        wx, wy, ww, wh = window
+        margin = self.window_size // 4
+        x, y = points[:, 0] - wx, points[:, 1] - wy
+        if np.any((x < 0) | (y < 0) | (x > ww) | (y > wh)):
+            return False
+        if wx > 0 and np.any(x < margin):
+            return False
+        if wy > 0 and np.any(y < margin):
+            return False
+        if wx + ww < width and np.any(x > ww - margin):
+            return False
+        if wy + wh < height and np.any(y > wh - margin):
+            return False
+        return True
+
+    def _is_current(self) -> bool:
+        ''' True if the predictor still holds the window set here. '''
+        if self.window is None:
+            return False
+        features = getattr(self.predictor, '_features', None)
+        return self._features is None or features is self._features
+
+    def _set_window(self, window: tuple):
+        ''' Give the predictor a window of the image. '''
+        wx, wy, ww, wh = window
+        patch = np.ascontiguousarray(self.image[wy:wy + wh, wx:wx + ww])
+        self.predictor.set_image(patch)
+        self.window = window
+        self._features = getattr(self.predictor, '_features', None)
+
+    def predict(self,
+                box: np.ndarray = None,
+                points: list = None,
+                point_labels: list = None) -> tuple:
+        '''
+        Outline the grain described by prompts given in image coordinates.
+
+        The window is placed around the foreground points and the box;
+        prompts outside it are moved to its edge.
+
+        Parameters
+        ----------
+        box : np.ndarray, optional
+            Selection box, as [xmin, ymin, xmax, ymax].
+        points : list, optional
+            Prompt coordinates, as [(x1, y1), (x2, y2)...].
+        point_labels : list, optional
+            Bool values for each point, True if inside the grain.
+
+        Returns
+        -------
+        sx, sy : np.ndarray
+            Coordinates of the outline in the image, or (None, None) if
+            no grain was found.
+        '''
+        if points is None and box is None:
+            return None, None
+        # Points that the window has to hold
+        anchors = []
+        if points is not None:
+            points = np.asarray(points, dtype=float).reshape(-1, 2)
+            labels = np.asarray(point_labels, dtype=bool)
+            anchors.append(points[labels] if labels.any() else points)
+        if box is not None:
+            box = np.asarray(box, dtype=float)
+            anchors.append(box.reshape(2, 2))
+        anchors = np.concatenate(anchors)
+        low, high = anchors.min(axis=0), anchors.max(axis=0)
+        extent = float((high - low).max())
+        # Find or make the window
+        height, width = self.image.shape[:2]
+        window = self.window
+        reuse = self._is_current()
+        if reuse:
+            # Large enough for the prompts, or the whole image along an axis
+            reuse = (window[2] >= min(2 * extent, width)
+                     and window[3] >= min(2 * extent, height)
+                     and self._holds(window, anchors))
+        if not reuse:
+            side = max(self.window_size, int(np.ceil(2 * extent)))
+            center = (low + high) / 2
+            wx, ww = self._span(center[0], width, side)
+            wy, wh = self._span(center[1], height, side)
+            window = (wx, wy, ww, wh)
+            self._set_window(window)
+        wx, wy, ww, wh = window
+        # Prompts in the coordinates of the window
+        offset = np.array([wx, wy], dtype=float)
+        limit = np.array([ww - 1, wh - 1], dtype=float)
+        if points is not None:
+            points = np.clip(points - offset, 0, limit)
+        if box is not None:
+            box = np.clip(box.reshape(2, 2) - offset, 0, limit).ravel()
+        sx, sy = predict_from_prompts(
+            predictor=self.predictor,
+            box=box,
+            points=points,
+            point_labels=point_labels)
+        if sx is None or sy is None:
+            return None, None
+        return sx + wx, sy + wy
+
+
 class GrainPlot(object):
     ''' 
     Interactive plot to create, delete, and merge grains.
@@ -354,6 +694,11 @@ class GrainPlot(object):
     - D/Delete: Delete selected grains
     - Z: Undo last created grain
     - Escape: Clear all selections and prompts
+
+    Grains can be colored by one of their properties (``color_by``); the
+    colors can be changed later with ``set_color_by``. On images larger than
+    ``prompt_window`` pixels, new grains are outlined by giving SAM a window
+    of the image around the click instead of the whole image.
     '''
 
     def __init__(self,
@@ -366,8 +711,9 @@ class GrainPlot(object):
                  minspan: int = 10,          # px
                  image_alpha: float = 1.,
                  image_max_size: tuple[float, float] = IMAGE_MAX_SIZE,
-                 color_palette: str = DEFAULT_COLORMAP,  # Matplotlib colormap name
+                 color_palette: str = None,  # Matplotlib colormap name
                  color_by: str = None,       # Property to color grains by ('major_axis_length', 'minor_axis_length', 'area', etc.)
+                 prompt_window: int = PROMPT_WINDOW_SIZE,  # px
                  **kwargs):
         '''
         Parameters
@@ -391,18 +737,29 @@ class GrainPlot(object):
         image_max_size : (y, x)
             Images larger than this will be downscaled for display.
             Grain creation and measurement will still use the full image.
-        color_palette : str, default 'tab20'
-            Name of any valid matplotlib colormap for grain visualization 
-            (e.g., 'tab20', 'Set3', 'Paired', 'viridis', 'magma', 'plasma', 
-            'twilight', 'hsv', etc.). Colors are randomly sampled from the 
-            colormap for visual variety unless color_by is specified.
-            See matplotlib's colormap reference for all available options.
+        color_palette : str, optional
+            Name of any valid matplotlib colormap for grain visualization
+            (e.g., 'tab20', 'Set3', 'Paired', 'viridis', 'magma', 'plasma',
+            'twilight', 'hsv', etc.). Without ``color_by``, colors are
+            randomly sampled from the colormap for visual variety, and the
+            default is 'tab20'. With ``color_by``, the default is 'viridis',
+            or 'hsv' (a cyclic colormap) for directions.
         color_by : str, optional
-            Property to use for coloring grains. If specified, grains will be
-            colored based on the values of this property using the colormap.
-            Common options: 'major_axis_length', 'minor_axis_length', 'area',
-            'perimeter', 'orientation'. If None (default), colors are randomly
+            Property to use for coloring grains: any column of the grain
+            summary, e.g. 'major_axis_length', 'minor_axis_length', 'area',
+            'perimeter', 'axis_ratio', 'major_axis_bearing', 'orientation',
+            'sphericity', 'solidity', 'roundness'. Sizes are colored on a
+            logarithmic scale and other properties on a linear one, between
+            the 2nd and 98th percentiles of the grains; directions are
+            colored on a cyclic scale, for grains whose major axis is at
+            least 1.2 times the minor axis. Grains without a value are gray. A legend is drawn in
+            the lower left corner. If None (default), colors are randomly
             sampled from the colormap.
+        prompt_window : int, default 2000
+            Side of the window around a prompt that is given to SAM when a
+            grain is created, in image pixels. An image that fits in one
+            window is used whole. If None, the predictor is used as it is,
+            with the image that was set with ``predictor.set_image``.
         kwargs : dict
             Keyword arguments to pass to plt.figure().
         '''
@@ -442,6 +799,11 @@ class GrainPlot(object):
         self.predictor = predictor
         self.image = image
         self.display_image = image
+        # Gives SAM a window of the image around the prompts
+        self.prompter = None
+        if (predictor is not None and prompt_window
+                and isinstance(image, np.ndarray)):
+            self.prompter = ClickPrompter(predictor, image, prompt_window)
         self.scale = 1.
         if isinstance(image, np.ndarray):
             # Downscale image if needed
@@ -513,23 +875,20 @@ class GrainPlot(object):
         self.info_grain = None
         self.info_grain_candidate = None
         
-        # Generate colors from the selected colormap
-        if color_by:
-            logger.info(f'Generating colors from "{color_palette}" colormap based on "{color_by}".')
-            grain_colors = self._generate_colors_by_property(grains, color_palette, color_by)
-        else:
-            logger.info(f'Generating colors from "{color_palette}" colormap.')
-            grain_colors = self._generate_colors(len(grains), color_palette)
-        
         # Draw grains and initialize plot
         logger.info('Drawing grains.')
         self.grains = grains
-        for i, grain in enumerate(tqdm(grains, desc='Measuring and drawing grains')):
+        self.color_scale = None  # Set when grains are colored by a property
+        self.legend_ax = None    # Inset axes with the key to the colors
+        for grain in tqdm(grains, desc='Measuring grains'):
             grain.image = image
             grain.measure()
+        grain_colors = self._grain_colors(grains)
+        for grain, color in zip(grains, grain_colors):
             # Set the grain's color before drawing
-            grain.default_props['facecolor'] = grain_colors[i]
+            grain.default_props['facecolor'] = color
             grain.draw_patch(self.ax, self.scale, animated=blit)
+        self._draw_legend()
         if blit:
             self.artists = [self.info,
                             *self.box_selector.artists]
@@ -565,7 +924,7 @@ class GrainPlot(object):
         '''
         try:
             # Get the colormap
-            cmap = plt.get_cmap(cmap_name)
+            cmap = plt.get_cmap(cmap_name or DEFAULT_COLORMAP)
             # Generate random indices for variety (similar to plot_image_w_colorful_grains)
             color_indices = np.random.randint(0, cmap.N, n_grains)
             colors = [cmap(i) for i in color_indices]
@@ -578,62 +937,125 @@ class GrainPlot(object):
             colors = [cmap(i) for i in color_indices]
             return colors
     
-    def _generate_colors_by_property(self, grains: list, cmap_name: str, property_name: str) -> list:
+    def _grain_colors(self, grains: list) -> list:
         '''
-        Generate colors for grains based on a property value using a colormap.
-        
+        Colors for a list of grains: by property if ``self.color_by`` is
+        set (which also sets ``self.color_scale``), random otherwise.
+
         Parameters
         ----------
         grains : list
-            List of Grain objects
-        cmap_name : str
-            Name of the matplotlib colormap to use
-        property_name : str
-            Name of the grain property to use for coloring (e.g., 'major_axis_length')
-            
+            List of Grain objects.
+
         Returns
         -------
         colors : list
-            List of RGBA color tuples mapped to property values
+            List of RGBA color tuples.
         '''
-        try:
-            # Get the colormap
-            cmap = plt.get_cmap(cmap_name)
-            
-            # Extract property values from grains
-            # First ensure all grains are measured
-            property_values = []
-            for grain in grains:
-                if grain.data is None:
-                    grain.measure()
-                
-                # Get the property value
-                if property_name in grain.data:
-                    property_values.append(grain.data[property_name])
-                else:
-                    logger.warning(f'Property "{property_name}" not found in grain data, using 0')
-                    property_values.append(0)
-            
-            property_values = np.array(property_values)
-            
-            # Normalize values to [0, 1] range
-            if len(property_values) > 0 and np.ptp(property_values) > 0:
-                normalized_values = (property_values - np.min(property_values)) / np.ptp(property_values)
+        self.color_scale = None
+        if self.color_by:
+            values = grain_property_values(grains, self.color_by)
+            if np.isfinite(values).any():
+                self.color_scale = GrainColorScale(
+                    values, self.color_by, self.color_palette)
+                scale = self.color_scale
+                logger.info(f'Coloring grains by "{scale.name}", '
+                            f'from {scale.low:.3g} to {scale.high:.3g}.')
+                return scale.colors(values)
+            logger.warning(f'No grain has a "{self.color_by}" value; '
+                           'using random colors.')
+        return self._generate_colors(
+            len(grains), self.color_palette or DEFAULT_COLORMAP)
+
+    def _color_new_grain(self, grain: Grain):
+        ''' Give a newly made grain its color, before it is drawn. '''
+        if self.color_scale is not None:
+            values = grain_property_values([grain], self.color_scale.name)
+            color = self.color_scale.colors(values)[0]
+        else:
+            color = self._generate_colors(
+                1, self.color_palette or DEFAULT_COLORMAP)[0]
+        grain.default_props['facecolor'] = color
+
+    def set_color_by(self, color_by: str = None, color_palette: str = None):
+        '''
+        Change what the colors of the grains stand for.
+
+        Parameters
+        ----------
+        color_by : str, optional
+            Property to color the grains by (see the class parameters);
+            None for a random color for each grain.
+        color_palette : str, optional
+            Name of a matplotlib colormap. If None, a default that suits
+            the property is used.
+        '''
+        self.clear_info()
+        self.color_by = color_by
+        self.color_palette = color_palette
+        colors = self._grain_colors(self.grains)
+        for grain, color in zip(self.grains, colors):
+            alpha = grain.default_props.get('alpha', 1.)
+            grain.default_props['facecolor'] = mpl.colors.to_rgba(color, alpha)
+            if not grain.selected:
+                grain.patch.update(grain.default_props)
+        self._draw_legend()
+        if self.blit:
+            self.canvas.draw()
+        # The blitting background only exists once the plot is activated
+        if not self.blit or self.cids:
+            self.update()
+
+    def _draw_legend(self):
+        ''' Draw the key to the colors, if grains are colored by a property. '''
+        if self.legend_ax is not None:
+            self.legend_ax.remove()
+            self.legend_ax = None
+        scale = self.color_scale
+        if scale is None:
+            return
+        # Units of the two ends
+        name = scale.name
+        factor, unit = 1., ''
+        if name in SIZE_PROPERTIES:
+            dim = SIZE_PROPERTIES[name]
+            power = '' if dim == 1 else f'$^{dim}$'
+            if self.px_per_m == 1.:
+                unit = 'px' + power
             else:
-                # If all values are the same, use middle of colormap
-                normalized_values = np.full(len(property_values), 0.5)
-            
-            # Map normalized values to colors
-            colors = [cmap(val) for val in normalized_values]
-            
-            logger.info(f'Color range: {property_name} from {np.min(property_values):.3f} to {np.max(property_values):.3f}')
-            
-            return colors
-            
-        except ValueError as e:
-            # If colormap name is invalid, fall back to random colors
-            logger.warning(f'Error generating colors by property: {e}, using random colors')
-            return self._generate_colors(len(grains), DEFAULT_COLORMAP)
+                factor = (1 / self.px_per_m) ** dim
+                unit = 'm' + power
+        elif name == 'major_axis_bearing':
+            unit = '°'
+        elif name == 'orientation':
+            unit = 'rad'
+        label = name.replace('_', ' ').capitalize()
+        if unit:
+            label += f' ({unit})'
+        low, high = f'{scale.low * factor:.3g}', f'{scale.high * factor:.3g}'
+        if scale.cyclic:
+            ticks = [0., 0.5, 1.]
+            middle = (scale.low + scale.high) / 2
+            ticklabels = [low, f'{middle:.3g}', high]
+        else:
+            ticks = [0., 1.]
+            ticklabels = [low, high]
+            if scale.clipped:
+                ticklabels = ['≤ ' + low, '≥ ' + high]
+        # Color ramp in the lower left corner of the image
+        ax = self.ax.inset_axes([0.03, 0.07, 0.25, 0.025])
+        ax.imshow(np.linspace(0, 1, 256)[None, :], aspect='auto',
+                  cmap=scale.cmap, extent=(0, 1, 0, 1))
+        ax.set_yticks([])
+        ax.set_xticks(ticks)
+        backing = {'facecolor': 'white', 'edgecolor': 'none',
+                   'alpha': 0.75, 'pad': 1.5}
+        ax.tick_params(length=0)
+        texts = ax.set_xticklabels(ticklabels, fontsize=8, bbox=backing)
+        texts[0].set_horizontalalignment('left')
+        texts[-1].set_horizontalalignment('right')
+        ax.set_title(label, fontsize=8, loc='left', pad=4, bbox=backing)
+        self.legend_ax = ax
 
     # Display helpers --------------------------------------------------------
     def _clear_before(self, f: object) -> object:
@@ -794,6 +1216,11 @@ class GrainPlot(object):
         px_per_m = px / self.scale_m / self.scale
         self.px_per_m = px_per_m
         logger.info(f'Scale set to {px_per_m:.2f} pixels per meter.')
+        if (self.color_scale is not None
+                and self.color_scale.name in SIZE_PROPERTIES):
+            self._draw_legend()
+            if self.blit:
+                self.canvas.draw()
         
         # Update the info box using the new units
         self.update_info(self.info_grain)
@@ -963,11 +1390,15 @@ class GrainPlot(object):
                 return
             box = None
         # Use prompts to find a grain
-        coords = predict_from_prompts(
-            predictor=self.predictor,
-            box=box,
-            points=points,
-            point_labels=point_labels)
+        if self.prompter is not None:
+            coords = self.prompter.predict(
+                box=box, points=points, point_labels=point_labels)
+        else:
+            coords = predict_from_prompts(
+                predictor=self.predictor,
+                box=box,
+                points=points,
+                point_labels=point_labels)
         
         # Check if SAM failed to produce a valid mask
         if coords[0] is None or coords[1] is None:
@@ -979,6 +1410,7 @@ class GrainPlot(object):
         
         # Scale and record new grain (on plot, data, and undo list)
         new_grain = Grain(coords, self.image)
+        self._color_new_grain(new_grain)
         new_grain.draw_patch(self.ax, self.scale, animated=self.blit)
         self.grains.append(new_grain)
         self.created_grains.append(new_grain)
@@ -1103,6 +1535,7 @@ class GrainPlot(object):
             return
         # Make new merged grain
         new_grain = Grain(poly.exterior.xy, self.image)
+        self._color_new_grain(new_grain)
         new_grain.draw_patch(self.ax, self.scale, animated=self.blit)
         self.grains.append(new_grain)
         self.created_grains.append(new_grain)
@@ -1480,7 +1913,9 @@ def predict_from_prompts(predictor, box=None, points=None, point_labels=None):
         if len(contours) == 0:
             # No contours found - return None to indicate failure
             return None, None
-        sx, sy = contours[0][:, 1], contours[0][:, 0]
+        # The mask may have stray specks: keep its longest outline
+        contour = max(contours, key=len)
+        sx, sy = contour[:, 1], contour[:, 0]
         # Adjust coordinates back to account for padding
         if np.any(mask[1, :]):
             sy = sy - 1
@@ -1492,7 +1927,9 @@ def predict_from_prompts(predictor, box=None, points=None, point_labels=None):
         if len(contours) == 0:
             # No contours found - return None to indicate failure
             return None, None
-        sx, sy = contours[0][:, 1], contours[0][:, 0]
+        # The mask may have stray specks: keep its longest outline
+        contour = max(contours, key=len)
+        sx, sy = contour[:, 1], contour[:, 0]
     
     return sx, sy
 

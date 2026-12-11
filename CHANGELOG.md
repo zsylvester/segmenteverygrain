@@ -35,7 +35,40 @@ All notable changes to `segmenteverygrain` are documented here.
   `load_grains` an image, outlines saved on a copy of the image of another
   size (with the same proportions) are scaled to fit.
 
+- **Coloring grains by a property in `GrainPlot`.** The `color_by` parameter
+  of `GrainPlot` now takes any column of the grain summary, including the
+  shape measures (`sphericity`, `solidity`, `roundness`) and the direction of
+  the major axis (`major_axis_bearing`, `orientation`). Sizes are colored on
+  a logarithmic scale and other properties on a linear one, between the 2nd
+  and 98th percentiles of the grains, so that a few stray grains do not use
+  up the colors; directions are colored on a cyclic scale, for grains whose
+  major axis is at least 1.2 times the minor axis. Grains without a value
+  are gray, and a legend is drawn in the lower left corner of the image.
+  The new `GrainPlot.set_color_by` method changes the coloring of a plot
+  that is already open, and grains created or merged in the plot take their
+  color from the same scale. The scale itself is available as the
+  `GrainColorScale` class.
+
 ### Changed
+
+- **Prompts on large images use a window of the image.** When a grain is
+  created in `GrainPlot`, SAM is now given a 2000 x 2000 pixel window around
+  the prompts (the new `ClickPrompter` class and the `prompt_window`
+  parameter) instead of the whole image. SAM scales its input to 1024 x 1024
+  pixels, so the outlines of grains clicked on a large or elongated image
+  used to be coarse. The window is kept while the prompts stay well inside
+  it; only the first click in a new part of the image waits for the image
+  encoder (about 0.3 s on an Apple M-series GPU). Images that fit in one
+  window are used whole, as before, and the embedding of an image already
+  set with `predictor.set_image(image)` is reused; calling `set_image`
+  before creating the plot is no longer needed. Pass `prompt_window=None`
+  for the previous behavior.
+
+- **Default colormap with `color_by`.** `color_palette` now defaults to
+  `None`: 'tab20' for random colors, as before, but 'viridis' when grains
+  are colored by a property ('hsv' for directions), instead of the
+  qualitative 'tab20'. Grains created in the plot take a random color from
+  the palette instead of matplotlib's default color cycle.
 
 - **Faster SAM post-processing.** `one_point_prompt` computes the connected
   components and the contour of each mask within the mask's bounding box
@@ -57,6 +90,11 @@ All notable changes to `segmenteverygrain` are documented here.
   used for interactive prompts.
 
 ### Fixed
+
+- **Specks instead of grains from interactive prompts.**
+  `predict_from_prompts` keeps the longest outline of the mask returned by
+  SAM instead of the first one, which could be a speck of a few pixels next
+  to the grain.
 
 - **Redundant last patch in `predict_large_image`.** When the width or the
   height of an image was exactly `patch_size` plus a multiple of

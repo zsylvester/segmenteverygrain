@@ -19,6 +19,12 @@ Classes
    :members:
    :undoc-members:
 
+.. autoclass:: segmenteverygrain.ClickPrompter
+   :members:
+
+.. autoclass:: segmenteverygrain.GrainColorScale
+   :members:
+
 Functions
 ~~~~~~~~~
 

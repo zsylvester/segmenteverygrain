@@ -136,7 +136,6 @@ First, convert the polygons to ``Grain`` objects and set up the SAM predictor:
 
    # Set up SAM 2.1 predictor for adding new grains
    predictor = SAM2ImagePredictor(sam)
-   predictor.set_image(image)
 
 Then create the interactive plot:
 
@@ -151,8 +150,38 @@ Then create the interactive plot:
        figsize=(12, 8),                # Figure size in inches
        scale_m=500*1e-6,               # Length of scale bar in meters (for unit conversion)
        px_per_m=1.0,                   # Pixels per meter (will be updated if scale bar is drawn)
+       color_by=None,                  # Grain property to color the grains by (see below)
+       prompt_window=2000,             # Side of the image window given to SAM around a prompt (pixels)
    )
    plot.activate()
+
+When a new grain is created, SAM is given a square window of the image around the prompts, ``prompt_window`` pixels on a side, rather than the whole image.
+SAM scales its input to 1024 x 1024 pixels, so on a large image (or a long and narrow one, such as a core scan) the outlines obtained from the whole image are coarse.
+The window is kept as long as the prompts stay well inside it, so that only the first click in a new part of the image has to wait for the SAM image encoder.
+An image that fits in one window is used whole. It is not necessary to call ``predictor.set_image(image)`` before creating the plot; if it has been called on an image that fits in one window, that embedding is used.
+The windowing is done by the ``ClickPrompter`` class, which can also be used on its own:
+
+.. code-block:: python
+
+   prompter = si.ClickPrompter(predictor, image, window_size=2000)
+   x, y = prompter.predict(points=[(2500, 1200)], point_labels=[True])  # outline in image coordinates
+
+By default each grain has a color of its own, sampled at random from ``color_palette``. With ``color_by``, the grains are colored by one of the columns of the grain summary instead:
+
+.. code-block:: python
+
+   plot = si.GrainPlot(grains, image=image, predictor=predictor, color_by='major_axis_length')
+   plot.activate()
+
+   plot.set_color_by('roundness')            # change the coloring of an open plot
+   plot.set_color_by('major_axis_bearing')   # direction of the major axis
+   plot.set_color_by(None)                   # back to one color per grain
+
+Sizes (``area``, ``major_axis_length``, ``minor_axis_length``, ``perimeter``) are placed on a logarithmic scale and other properties (e.g., ``sphericity``, ``solidity``, ``roundness``, ``axis_ratio``) on a linear one.
+The two ends of the colors are the 2nd and 98th percentiles of the grains, so that a few unusually small or large grains do not use up the colors; grains beyond these values take the end colors.
+Directions (``major_axis_bearing``, ``orientation``) are colored with a cyclic colormap, and only for grains whose major axis is at least 1.2 times the minor axis.
+Grains for which the property is not available (e.g., the roundness of grains less than 100 pixels across) are gray. A legend is drawn in the lower left corner of the plot.
+The default colormaps are 'viridis' and, for directions, 'hsv'; any other matplotlib colormap can be given as ``color_palette``.
 
 Interactive controls (also shown in the figure title bar):
 
@@ -480,7 +509,6 @@ To interactively edit the results, convert to Grain objects and use GrainPlot:
 .. code-block:: python
 
    grains = si.polygons_to_grains(all_grains, image=image)
-   predictor.set_image(image)
 
    plot = si.GrainPlot(
        grains,

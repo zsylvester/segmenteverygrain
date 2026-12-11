@@ -38,6 +38,8 @@ from .training import (
 from .interactions import (
     GrainPlot,
     Grain,
+    ClickPrompter,
+    GrainColorScale,
     load_image,
     polygons_to_grains,
     save_grains,
