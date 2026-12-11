@@ -47,6 +47,17 @@ from .interactions import (
     get_summary,
 )
 
+# Grain shape and orientation
+from .grain_shape import (
+    GrainShape,
+    OrientationStatistics,
+    measure_shape,
+    chart_roundness,
+    major_axis_bearing,
+    orientation_statistics,
+    plot_rose_diagram,
+)
+
 # Grain extraction utilities
 from .grain_utils import (
     extract_grain_image,

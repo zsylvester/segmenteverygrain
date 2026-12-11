@@ -23,6 +23,7 @@ from skimage.feature import peak_local_max
 
 from shapely.geometry import Polygon, Point, MultiPolygon, mapping, shape
 from shapely.affinity import translate
+from shapely.affinity import scale as _scale_polygon
 import scipy.ndimage as ndi
 from scipy.special import softmax as scipy_softmax
 from sklearn.cluster import DBSCAN
@@ -1379,6 +1380,16 @@ _CHECKPOINT_PARAM_KEYS = (
 )
 
 
+def _patch_origins(length: int, patch_size: int, step_size: int) -> range:
+    """Origins of the patches that cover ``length`` pixels along one axis.
+
+    Each patch starts ``step_size`` pixels after the previous one, and the
+    last one is the first to reach the end of the image, so that no patch
+    lies entirely within the previous one.
+    """
+    return range(0, max(1, length - patch_size + step_size), step_size)
+
+
 def predict_large_image(
     fname,
     model,
@@ -1479,9 +1490,9 @@ def predict_large_image(
 
     # loop over the image and extract patches:
     All_Grains = []
-    total_patches = max(1, (img_height - patch_size + step_size) // step_size + 1) * max(
-        1, (img_width - patch_size + step_size) // step_size + 1
-    )
+    patch_rows = _patch_origins(img_height, patch_size, step_size)
+    patch_cols = _patch_origins(img_width, patch_size, step_size)
+    total_patches = len(patch_rows) * len(patch_cols)
 
     # ------------------------------------------------------------------
     # Checkpointing setup (only when checkpoint_dir is provided).
@@ -1554,13 +1565,9 @@ def predict_large_image(
     quiet = contextlib.nullcontext if verbose else _suppress_progress
 
     all_coords = np.empty((0, 2), dtype=np.int32)
-    for i in range(0, max(1, img_height - patch_size + step_size + 1), step_size):
-        for j in range(0, max(1, img_width - patch_size + step_size + 1), step_size):
-            patch_num = (
-                i // step_size * max(1, (img_width - patch_size + step_size) // step_size + 1)
-                + j // step_size
-                + 1
-            )
+    for i in patch_rows:
+        for j in patch_cols:
+            patch_num = i // step_size * len(patch_cols) + j // step_size + 1
             key = f"{i}_{j}"
 
             # Resume: skip patches already completed in a previous run.
@@ -2266,7 +2273,7 @@ def compute_curvature(x, y):
     return curvature
 
 
-def save_polygons(polygons, fname):
+def save_polygons(polygons, fname, image_size=None):
     """
     Save a list of polygons to a file in GeoJSON format.
 
@@ -2276,6 +2283,11 @@ def save_polygons(polygons, fname):
         A list of Shapely polygon objects to be saved.
     fname : str
         The filename where the GeoJSON data will be saved.
+    image_size : tuple of int, optional
+        Size ``(width, height)`` in pixels of the image the polygons were
+        drawn on. It is stored in the file as the ``image_size`` member, as
+        the SegmentEveryGrain apps do, so that the polygons can be fitted to
+        a copy of the image of another size when they are read.
 
     Returns
     -------
@@ -2283,6 +2295,8 @@ def save_polygons(polygons, fname):
     """
     # Convert polygons to GeoJSON-like format
     geojson_data = {"type": "FeatureCollection", "features": []}
+    if image_size is not None:
+        geojson_data["image_size"] = [int(image_size[0]), int(image_size[1])]
     for polygon in polygons:
         feature = {
             "type": "Feature",
@@ -2295,7 +2309,7 @@ def save_polygons(polygons, fname):
         json.dump(geojson_data, f)
 
 
-def read_polygons(fname):
+def read_polygons(fname, image_size=None):
     """
     Reads polygons from a GeoJSON file.
 
@@ -2303,6 +2317,13 @@ def read_polygons(fname):
     ----------
     fname : str
         The file path to the GeoJSON file.
+    image_size : tuple of int, optional
+        Size ``(width, height)`` in pixels of the image the polygons will be
+        used with. If the file records the size of the image the polygons were
+        drawn on (see :func:`save_polygons`) and that size is different, the
+        polygons are scaled to fit ``image_size``. They are left as they are
+        if the two images do not have the same proportions (to within 1%), or
+        if the file records no size.
 
     Returns
     -------
@@ -2317,6 +2338,23 @@ def read_polygons(fname):
     for feature in geojson_data["features"]:
         geometry = feature["geometry"]
         polygons.append(shape(geometry))  # Convert GeoJSON geometry to Shapely Polygon
+    # Fit the polygons to an image of another size
+    saved_size = geojson_data.get("image_size")
+    if (
+        image_size is not None
+        and isinstance(saved_size, (list, tuple))
+        and len(saved_size) == 2
+        and min(saved_size) >= 1
+        and min(image_size) >= 1
+    ):
+        across = image_size[0] / saved_size[0]
+        down = image_size[1] / saved_size[1]
+        resized = abs(across - 1) > 0.0005 or abs(down - 1) > 0.0005
+        if resized and abs(across / down - 1) < 0.01:
+            polygons = [
+                _scale_polygon(polygon, xfact=across, yfact=down, origin=(0, 0))
+                for polygon in polygons
+            ]
     return polygons
 
 

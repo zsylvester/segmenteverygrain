@@ -217,6 +217,60 @@ Generate a summary dataframe and histogram of grain measurements:
        binsize=0.25
    )
 
+Grain shape and orientation
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+In addition to the area, the perimeter, and the axes of the best-fit ellipse,
+the summary dataframe contains the following columns, which are the same as
+those written by the SegmentEveryGrain macOS and iOS apps:
+
+* ``major_axis_bearing``: direction of the major axis in degrees, from 0 to
+  180, clockwise from the top of the image. (The ``orientation`` column is the
+  same angle as defined by scikit-image: in radians, counterclockwise from the
+  vertical axis of the image.)
+* ``axis_ratio``: minor axis length over major axis length.
+* ``sphericity``: inscribed circle sphericity of Riley (1941), the square root
+  of the diameter of the largest inscribed circle over the diameter of the
+  smallest circumscribed circle.
+* ``solidity``: area of the grain over the area of its convex hull.
+* ``roundness``: roundness of Wadell (1932), the mean radius of the circles
+  fitted to the corners of the outline over the radius of the largest
+  inscribed circle, computed following Zheng and Hryciw (2015) and corrected
+  to the scale of the chart of Krumbein (1941). It is only computed for grains
+  that are at least 100 pixels across (``NaN`` otherwise): the corners of
+  smaller grains are only a few pixels in size.
+
+The last three are measured on the grain outlines when the summary is created,
+which takes a few milliseconds per grain; use ``si.get_summary(grains,
+px_per_m, shape=False)`` to leave them out. A single outline can be measured
+with ``seg.measure_shape``, which also returns the inscribed circle and the
+circles fitted to the corners.
+
+The major axes of the grains are axial data (an axis has no head or tail), so
+their mean direction is computed from the doubled angles. The function
+``orientation_statistics`` returns the mean direction, the alignment (mean
+resultant length, between 0 and 1), and the *p*-value of the Rayleigh test of
+uniformity; grains with a ratio of major to minor axis lower than
+``min_elongation`` are left out, as they are too equant to have a direction:
+
+.. code-block:: python
+
+   stats = seg.orientation_statistics(
+       summary['orientation'],
+       summary['major_axis_length'],
+       summary['minor_axis_length'],
+       weights=None,        # or summary['area'] for area weighting
+       min_elongation=1.2
+   )
+   print(stats.mean_direction, stats.alignment, stats.p_value)
+
+   # Rose diagram of the major axes (0 degrees is the top of the image)
+   ax = seg.plot_rose_diagram(stats)
+
+In the rose diagram the area of each wedge is proportional to the share of the
+grains in that range of directions, and the mean direction is drawn if the
+Rayleigh test indicates a preferred direction (*p* < 0.05).
+
 Area-weighted grain size distributions
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

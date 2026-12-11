@@ -4,6 +4,37 @@ All notable changes to `segmenteverygrain` are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Grain shape measures.** The new `grain_shape` module measures the shape
+  of a grain from its outline (`measure_shape`): solidity, the inscribed
+  circle sphericity of Riley (1941), and the roundness of Wadell (1932),
+  computed along the lines of Zheng and Hryciw (2015) and corrected to the
+  scale of Krumbein's (1941) chart (`chart_roundness`). Roundness is only
+  given for grains at least 100 pixels across. The algorithms are those of
+  the SegmentEveryGrain macOS and iOS apps and give the same values for the
+  same outlines.
+
+- **Orientation statistics.** `orientation_statistics` computes the mean
+  direction, the alignment (mean resultant length) and the Rayleigh test of
+  the major axes of the grains, treated as axial data, with optional weights
+  (e.g., grain areas); `plot_rose_diagram` plots them. `major_axis_bearing`
+  converts the `orientation` of a grain to degrees clockwise from the top of
+  the image.
+
+- **New columns in the grain summary.** `Grain.measure` adds
+  `major_axis_bearing` and `axis_ratio`, and `get_summary` / `save_summary`
+  add `sphericity`, `solidity` and `roundness` (the new `Grain.measure_shape`
+  method; pass `shape=False` to skip them). The columns have the same names
+  and order as in the tables exported by the apps.
+
+- **Image size in grain files.** `save_polygons` takes an optional
+  `image_size` and stores it in the GeoJSON file, as the apps do;
+  `save_grains` records the size of the image of the grains. When
+  `read_polygons` is given the `image_size` of the image at hand, or
+  `load_grains` an image, outlines saved on a copy of the image of another
+  size (with the same proportions) are scaled to fit.
+
 ### Changed
 
 - **Faster SAM post-processing.** `one_point_prompt` computes the connected
@@ -26,6 +57,18 @@ All notable changes to `segmenteverygrain` are documented here.
   used for interactive prompts.
 
 ### Fixed
+
+- **Redundant last patch in `predict_large_image`.** When the width or the
+  height of an image was exactly `patch_size` plus a multiple of
+  `patch_size - overlap` (e.g., an image 2000 pixels wide with the default
+  settings), an extra patch was processed that lay entirely within the
+  previous one. The patch is no longer created, which saves time; the grains
+  of such images can change slightly where the extra patch used to be blended
+  in. Other image sizes are not affected.
+
+- **`measure_ellipse` docstring.** The `orientation` is measured
+  counterclockwise from the vertical axis of the image, as in scikit-image,
+  not from the x-axis as the docstring said. The values are unchanged.
 
 - **Outlines of grains that touch the image edge.** In `one_point_prompt`,
   the test for edge contact checked a single corner pixel for the right edge,

@@ -18,6 +18,7 @@ from tqdm import tqdm
 # Local imports
 import segmenteverygrain
 from .segmenteverygrain import _REGIONPROPS_NEW_NAMES, _rename_regionprops_columns
+from . import grain_shape
 
 # Images larger than this will be downscaled
 # 4k resolution is (2160, 4096)
@@ -170,9 +171,37 @@ class Grain(object):
                         data[k] = v
             # Convert to row of pd.DataFrame
             data = pd.Series(data)
+        # Direction of the major axis and ratio of the axes
+        if {'orientation', 'major_axis_length', 'minor_axis_length'} <= set(data.keys()):
+            data['major_axis_bearing'] = grain_shape.major_axis_bearing(
+                data['orientation'])
+            data['axis_ratio'] = (
+                data['minor_axis_length'] / data['major_axis_length']
+                if data['major_axis_length'] > 0 else np.nan)
         # Save and return results
         self.data = data
         return data
+
+    def measure_shape(self) -> pd.Series:
+        '''
+        Measure the shape of the grain outline and add the results to
+        self.data: Riley's sphericity, solidity, and Wadell's roundness
+        (NaN for grains less than 100 pixels across). The grain is measured
+        first if it has not been. See :func:`segmenteverygrain.measure_shape`.
+
+        Returns
+        -------
+        self.data : pd.Series
+            Row for a DataFrame containing computed grain info.
+        '''
+        if self.data is None:
+            self.measure()
+        measured = grain_shape.measure_shape(self.xy.T)
+        roundness = None if measured is None else measured.roundness
+        self.data['sphericity'] = np.nan if measured is None else measured.sphericity
+        self.data['solidity'] = np.nan if measured is None else measured.solidity
+        self.data['roundness'] = np.nan if roundness is None else roundness
+        return self.data
 
     def convert_units(self, scale: float) -> pd.Series:
         '''
@@ -1527,13 +1556,21 @@ def load_grains(fn: str, image: np.ndarray = None) -> list:
     ----------
     fn : str
         Filename for GeoJSON file to read.
+    image : np.ndarray (optional)
+        Image in which the grains were detected. If the file records the
+        size of the image the grains were drawn on and this image is a copy
+        of another size, the grains are scaled to fit it.
 
     Returns
     -------
     grains : list
         List of Grain objects.
     '''
-    grains = polygons_to_grains(segmenteverygrain.read_polygons(fn), image)
+    image_size = None
+    if isinstance(image, np.ndarray):
+        image_size = (image.shape[1], image.shape[0])
+    grains = polygons_to_grains(
+        segmenteverygrain.read_polygons(fn, image_size=image_size), image)
     return grains
 
 
@@ -1544,14 +1581,23 @@ def save_grains(fn: str, grains: list):
     Parameters
     ----------
     fn : str
-        Filename for csv to be created.
+        Filename for GeoJSON file to be created.
     grains : list
         List of grains to write to disk.
+
+    The size of the image of the grains, if they have one, is recorded in
+    the file (see :func:`segmenteverygrain.save_polygons`).
     '''
-    segmenteverygrain.save_polygons([g.polygon for g in grains], fn)
+    image_size = None
+    for g in grains:
+        if isinstance(g.image, np.ndarray):
+            image_size = (g.image.shape[1], g.image.shape[0])
+            break
+    segmenteverygrain.save_polygons(
+        [g.polygon for g in grains], fn, image_size=image_size)
 
 
-def get_summary(grains: list, px_per_m: float = 1.) -> pd.DataFrame:
+def get_summary(grains: list, px_per_m: float = 1., shape: bool = True) -> pd.DataFrame:
     '''
     Summarize grain information as a DataFrame.
 
@@ -1561,12 +1607,21 @@ def get_summary(grains: list, px_per_m: float = 1.) -> pd.DataFrame:
         List of grains to measure and summarize.
     px_per_m : float, default 1.
         Optional conversion from pixels to meters.
+    shape : bool, default True
+        Whether to include the shape of the grain outlines (sphericity,
+        solidity and roundness; see Grain.measure_shape). Grains that have
+        not had their shape measured are measured now, which takes a few
+        milliseconds per grain.
 
     Returns
     -------
     df : pd.DataFrame
         Dataframe of grain measurements.
     '''
+    if shape:
+        for g in grains:
+            if g.data is not None and 'sphericity' not in g.data:
+                g.measure_shape()
     # Get DataFrame
     df = pd.concat([g.data for g in grains], axis=1).T
     # Convert units
@@ -1578,7 +1633,7 @@ def get_summary(grains: list, px_per_m: float = 1.) -> pd.DataFrame:
     return df
 
 
-def save_summary(fn: str, grains: list, px_per_m: float = 1.):
+def save_summary(fn: str, grains: list, px_per_m: float = 1., shape: bool = True):
     ''' 
     Save grain measurements as a csv.
 
@@ -1590,8 +1645,10 @@ def save_summary(fn: str, grains: list, px_per_m: float = 1.):
         List of grains to summarize.
     px_per_m: float, default 1.
         Optional conversion from pixels to meters.
+    shape : bool, default True
+        Whether to include the shape of the grain outlines (see get_summary).
     '''
-    summary = get_summary(grains, px_per_m)
+    summary = get_summary(grains, px_per_m, shape=shape)
     summary.to_csv(fn)
     return summary
 
@@ -1991,7 +2048,8 @@ def measure_ellipse(moments: dict) -> dict:
     -------
     dict
         A dictionary containing:
-        - 'orientation': Orientation of the ellipse in radians (from the x-axis).
+        - 'orientation': Orientation of the major axis in radians, measured
+          counterclockwise from the vertical (row) axis of the image.
         - 'major_axis_length': Full length of the major axis.
         - 'minor_axis_length': Full length of the minor axis.
         This is meant to match the output of skimage.measure.regionprops.

@@ -31,6 +31,22 @@ Functions
 .. autofunction:: segmenteverygrain.save_mask
 
 
+Grain Shape and Orientation (grain_shape module)
+------------------------------------------------
+
+.. autoclass:: segmenteverygrain.GrainShape
+   :members:
+
+.. autoclass:: segmenteverygrain.OrientationStatistics
+   :members:
+
+.. autofunction:: segmenteverygrain.measure_shape
+.. autofunction:: segmenteverygrain.chart_roundness
+.. autofunction:: segmenteverygrain.major_axis_bearing
+.. autofunction:: segmenteverygrain.orientation_statistics
+.. autofunction:: segmenteverygrain.plot_rose_diagram
+
+
 Grain Extraction and Clustering (grain_utils module)
 ----------------------------------------------------
 
