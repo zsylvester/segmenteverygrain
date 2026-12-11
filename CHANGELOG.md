@@ -11,9 +11,13 @@ All notable changes to `segmenteverygrain` are documented here.
   circle sphericity of Riley (1941), and the roundness of Wadell (1932),
   computed along the lines of Zheng and Hryciw (2015) and corrected to the
   scale of Krumbein's (1941) chart (`chart_roundness`). Roundness is only
-  given for grains at least 100 pixels across. The algorithms are those of
-  the SegmentEveryGrain macOS and iOS apps and give the same values for the
-  same outlines.
+  given for grains at least 100 pixels across. The roundness algorithm is
+  that of the SegmentEveryGrain macOS and iOS apps; the convex hull and the
+  circumscribed and inscribed circles come from shapely. The inscribed
+  circle of the apps is found by a coarser search that can stop short of the
+  largest circle, so the sphericity and the roundness can differ slightly
+  from those of the apps for the same outline (by more than 0.01 in about 1
+  to 2% of the grains of the example images).
 
 - **Orientation statistics.** `orientation_statistics` computes the mean
   direction, the alignment (mean resultant length) and the Rayleigh test of

@@ -16,9 +16,12 @@ The orientation statistics treat the major axes of the grains as axial data
 (an axis has no head or tail): the angles are doubled before averaging and the
 result is halved.
 
-The algorithms and their constants are the same as in the SegmentEveryGrain
-macOS and iOS apps, so that the package and the apps report the same values
-for the same outlines.
+The roundness algorithm and its constants are the same as in the
+SegmentEveryGrain macOS and iOS apps. The convex hull and the circumscribed
+and inscribed circles are computed with shapely. The inscribed circle of the
+apps comes from a coarser search that can stop short of the largest circle,
+so the sphericity and the roundness of the package and of the apps can differ
+slightly for the same outline (by more than 0.01 in about 1 to 2% of grains).
 
 References
 ----------
@@ -41,6 +44,7 @@ from dataclasses import dataclass, field
 from typing import Optional, Sequence, Union
 
 import numpy as np
+import shapely
 
 __all__ = [
     "GrainShape",
@@ -144,68 +148,6 @@ def _clean_ring(outline: np.ndarray) -> Optional[np.ndarray]:
     return ring if area > 0 else ring[::-1].copy()
 
 
-def _convex_hull(points: np.ndarray) -> np.ndarray:
-    """Convex hull by Andrew's monotone chain, counterclockwise."""
-    order = np.lexsort((points[:, 1], points[:, 0]))
-    pts = [(float(points[i, 0]), float(points[i, 1])) for i in order]
-    if len(pts) < 3:
-        return np.array(pts)
-    hull: list[tuple[float, float]] = []
-    for sequence in (pts, pts[::-1]):
-        start = len(hull)
-        for p in sequence:
-            while len(hull) >= start + 2:
-                (ax, ay), (bx, by) = hull[-2], hull[-1]
-                if (bx - ax) * (p[1] - by) - (by - ay) * (p[0] - bx) <= 0:
-                    hull.pop()
-                else:
-                    break
-            hull.append(p)
-        hull.pop()
-    return np.array(hull)
-
-
-def _enclosing_circle(points: np.ndarray) -> Optional[_Circle]:
-    """Smallest circle containing all points (Welzl's algorithm)."""
-    pts = [(float(x), float(y)) for x, y in points]
-    if not pts:
-        return None
-
-    def holds(c: _Circle, p: tuple[float, float]) -> bool:
-        return math.hypot(p[0] - c[0], p[1] - c[1]) <= c[2] * (1 + 1e-12) + 1e-12
-
-    def through2(a, b) -> _Circle:
-        return ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2,
-                math.hypot(a[0] - b[0], a[1] - b[1]) / 2)
-
-    def through3(a, b, c) -> Optional[_Circle]:
-        abx, aby, acx, acy = b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1]
-        d = 2 * (abx * acy - aby * acx)
-        if abs(d) <= 1e-12:
-            return None
-        ab2, ac2 = abx * abx + aby * aby, acx * acx + acy * acy
-        cx = a[0] + (acy * ab2 - aby * ac2) / d
-        cy = a[1] + (abx * ac2 - acx * ab2) / d
-        return (cx, cy, math.hypot(cx - a[0], cy - a[1]))
-
-    circle: _Circle = (pts[0][0], pts[0][1], 0.0)
-    for i in range(len(pts)):
-        if holds(circle, pts[i]):
-            continue
-        circle = (pts[i][0], pts[i][1], 0.0)
-        for j in range(i):
-            if holds(circle, pts[j]):
-                continue
-            circle = through2(pts[i], pts[j])
-            for k in range(j):
-                if holds(circle, pts[k]):
-                    continue
-                wider = through3(pts[i], pts[j], pts[k])
-                if wider is not None:
-                    circle = wider
-    return circle
-
-
 def _resample(ring: np.ndarray, step: float) -> np.ndarray:
     """Points at equal steps along the closed outline."""
     n = len(ring)
@@ -302,57 +244,24 @@ class _Ring:
         return float(self.depths(np.array([x]), np.array([y]))[0])
 
 
-_NEIGHBOR_DX = np.array([-1.0, 1, 0, 0, -1, 1, -1, 1])
-_NEIGHBOR_DY = np.array([0.0, 0, -1, 1, -1, 1, 1, -1])
+# The center of the inscribed circle is found to this many pixels
+_INSCRIBED_TOLERANCE = 0.01
 
 
-def _inscribed_circle(polygon: np.ndarray, ring: _Ring) -> _Circle:
-    """Largest circle inside the polygon: the deepest points of a grid are
-    each searched around with ever finer steps."""
-    left, top = polygon.min(axis=0)
-    right, bottom = polygon.max(axis=0)
-    coarse = max(right - left, bottom - top) / 28
-    best: _Circle = (float(polygon[0, 0]), float(polygon[0, 1]), 0.0)
-    if not coarse > 0:
-        return best
-    xs, ys = [], []
-    y = top + coarse / 2
-    while y < bottom:
-        x = left + coarse / 2
-        while x < right:
-            xs.append(x)
-            ys.append(y)
-            x += coarse
-        y += coarse
-    if not xs:
-        return best
-    depths = ring.depths(np.array(xs), np.array(ys))
-    for index in np.argsort(-depths, kind="stable")[:4]:
-        if depths[index] <= 0:
-            continue
-        cx, cy, radius, step = xs[index], ys[index], float(depths[index]), coarse / 2
-        # The eight neighbors are tried in turn, each from the center as it
-        # is by then; their depths are computed together and again from the
-        # new center after every move.
-        while step > 0.01:
-            moved = False
-            first = 0
-            while first < 8:
-                px = cx + _NEIGHBOR_DX[first:] * step
-                py = cy + _NEIGHBOR_DY[first:] * step
-                depths_here = ring.depths(px, py)
-                deeper = np.flatnonzero(depths_here > radius)
-                if len(deeper) == 0:
-                    break
-                k = int(deeper[0])
-                cx, cy, radius = float(px[k]), float(py[k]), float(depths_here[k])
-                moved = True
-                first += k + 1
-            if not moved:
-                step /= 2
-        if radius > best[2]:
-            best = (cx, cy, radius)
-    return best
+def _inscribed_circle(polygon: np.ndarray) -> Optional[_Circle]:
+    """Largest circle inside the polygon, from shapely; ``None`` if the
+    polygon has no interior."""
+    shape = shapely.Polygon(polygon)
+    if not shape.is_valid:
+        # An outline that crosses itself: use its largest piece
+        shape = shape.buffer(0)
+        if shape.geom_type == "MultiPolygon":
+            shape = max(shape.geoms, key=lambda part: part.area)
+    if shape.is_empty or shape.geom_type != "Polygon" or not shape.area > 0:
+        return None
+    radius_line = shapely.maximum_inscribed_circle(shape, _INSCRIBED_TOLERANCE)
+    center_x, center_y = radius_line.coords[0]
+    return (float(center_x), float(center_y), float(radius_line.length))
 
 
 def _fit_circles(windows: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
@@ -590,7 +499,7 @@ def chart_roundness(measured: float) -> float:
 
 
 def measure_shape(
-    outline: Union[np.ndarray, Sequence[Sequence[float]], "shapely.Polygon"],  # noqa: F821
+    outline: Union[np.ndarray, Sequence[Sequence[float]], shapely.Polygon],
     min_roundness_diameter: float = MIN_ROUNDNESS_DIAMETER,
 ) -> Optional[GrainShape]:
     """
@@ -616,15 +525,16 @@ def measure_shape(
     if ring is None:
         return None
     area = abs(_signed_area(ring))
-    hull = _convex_hull(ring)
-    hull_area = abs(_signed_area(hull)) if len(hull) >= 3 else 0.0
-    around = _enclosing_circle(hull)
-    if not (area > 0 and hull_area > 0 and around is not None and around[2] > 0):
+    # Convex hull and smallest enclosing circle of the outline, from shapely
+    points = shapely.MultiPoint(ring)
+    hull_area = float(points.convex_hull.area)
+    around_radius = float(shapely.minimum_bounding_radius(points))
+    if not (area > 0 and hull_area > 0 and around_radius > 0):
         return None
 
     # The steps of the pixels are smoothed out over a length that grows with
     # the grain, and the smoothed outline is reduced to key points.
-    diameter = 2 * around[2]
+    diameter = 2 * around_radius
     sigma = max(diameter * _SMOOTHING_PART, 1.5)
     smooth = _smooth(_resample(ring, 1.0), sigma)
     tolerance = max(diameter * _TOLERANCE_PART, 0.2)
@@ -634,14 +544,14 @@ def measure_shape(
     polygon = smooth[keys]
     key_ring = _Ring(polygon)
 
-    inside = _inscribed_circle(polygon, key_ring)
-    if not inside[2] > 0:
+    inside = _inscribed_circle(polygon)
+    if inside is None or not inside[2] > 0:
         return None
     shape = GrainShape(
         solidity=min(area / hull_area, 1.0),
-        inscribed_radius=min(inside[2], around[2]),
+        inscribed_radius=min(inside[2], around_radius),
         inscribed_center=(inside[0], inside[1]),
-        circumscribed_radius=around[2],
+        circumscribed_radius=around_radius,
     )
     if diameter < min_roundness_diameter:
         return shape

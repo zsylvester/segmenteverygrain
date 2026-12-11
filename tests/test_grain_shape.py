@@ -130,6 +130,9 @@ class TestShape:
     def test_matches_app(self):
         # Roundness, sphericity, solidity and number of corners reported for
         # these grains by the shape-test tool of the SegmentEveryGrain apps.
+        # The inscribed circle of the package (from shapely) can be slightly
+        # larger than that of the apps, which moves the roundness and the
+        # sphericity a little; the solidity and the corners are the same.
         reference = {
             68: (0.537, 0.803, 0.986, 3),
             83: (0.375, 0.668, 0.838, 3),
@@ -141,10 +144,28 @@ class TestShape:
         polygons = seg.read_polygons(GRAINS_FILE)
         for index, (roundness, sphericity, solidity, corners) in reference.items():
             shape = grain_shape.measure_shape(polygons[index])
-            assert shape.roundness == pytest.approx(roundness, abs=6e-4)
-            assert shape.sphericity == pytest.approx(sphericity, abs=6e-4)
+            assert shape.roundness == pytest.approx(roundness, abs=5e-3)
+            assert shape.sphericity == pytest.approx(sphericity, abs=5e-3)
             assert shape.solidity == pytest.approx(solidity, abs=6e-4)
             assert len(shape.corners) == corners
+
+    def test_inscribed_circle_is_the_largest(self):
+        # An L-shaped outline: the largest circle sits in the corner of the
+        # L, with a radius of (2 - sqrt(2)) times the width of the arms.
+        outline = np.array([(0, 0), (300, 0), (300, 100), (100, 100),
+                            (100, 300), (0, 300)], dtype=float)
+        circle = grain_shape._inscribed_circle(outline)
+        assert circle[2] == pytest.approx(100 * (2 - math.sqrt(2)), abs=0.02)
+        assert circle[0] == pytest.approx(circle[2], abs=0.05)
+        assert circle[1] == pytest.approx(circle[2], abs=0.05)
+
+    def test_outline_that_crosses_itself(self):
+        # A bow tie: the larger of its two triangles is measured
+        bow_tie = np.array([(0, 0), (200, 100), (200, 0), (0, 60)], dtype=float)
+        circle = grain_shape._inscribed_circle(bow_tie)
+        assert circle is not None and circle[2] > 0
+        assert circle[0] > 75       # in the right-hand, larger triangle
+        assert grain_shape._inscribed_circle(np.zeros((3, 2))) is None
 
 
 class TestOrientation:
