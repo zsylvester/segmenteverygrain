@@ -43,7 +43,7 @@
 <h3>Classes<a class="headerlink" href="#classes" title="Link to this heading">¶</a></h3>
 <dl class="py class">
 <dt class="sig sig-object py" id="segmenteverygrain.GrainPlot">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">GrainPlot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">grains</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">image</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">predictor</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">sam2.sam2_image_predictor.SAM2ImagePredictor</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">blit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">px_per_m</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale_m</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">minspan</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">image_alpha</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">image_max_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">array([2160,</span> <span class="pre">4096])</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">color_palette</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'tab20'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">color_by</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.GrainPlot" title="Link to this definition">¶</a></dt>
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">GrainPlot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">grains</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">image</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">predictor</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">sam2.sam2_image_predictor.SAM2ImagePredictor</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">blit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">px_per_m</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale_m</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">minspan</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">image_alpha</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">image_max_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">array([2160,</span> <span class="pre">4096])</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">color_palette</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">color_by</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prompt_window</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">2000</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.GrainPlot" title="Link to this definition">¶</a></dt>
 <dd><p>Interactive plot to create, delete, and merge grains.</p>
 <p>Mouse Controls:
 - Left-click on mask-free area: Create grain immediately (auto-create)
@@ -63,6 +63,10 @@
 - D/Delete: Delete selected grains
 - Z: Undo last created grain
 - Escape: Clear all selections and prompts</p>
+<p>Grains can be colored by one of their properties (<code class="docutils literal notranslate"><span class="pre">color_by</span></code>); the
+colors can be changed later with <code class="docutils literal notranslate"><span class="pre">set_color_by</span></code>. On images larger than
+<code class="docutils literal notranslate"><span class="pre">prompt_window</span></code> pixels, new grains are outlined by giving SAM a window
+of the image around the click instead of the whole image.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="segmenteverygrain.GrainPlot.activate">
 <span class="sig-name descname"><span class="pre">activate</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.GrainPlot.activate" title="Link to this definition">¶</a></dt>
@@ -303,6 +307,22 @@ Right-click: Ignored (passes through to onclick for background prompts).</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainPlot.set_color_by">
+<span class="sig-name descname"><span class="pre">set_color_by</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">color_by</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">color_palette</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.GrainPlot.set_color_by" title="Link to this definition">¶</a></dt>
+<dd><p>Change what the colors of the grains stand for.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>color_by</strong> (<em>str</em><em>, </em><em>optional</em>) – Property to color the grains by (see the class parameters);
+None for a random color for each grain.</p></li>
+<li><p><strong>color_palette</strong> (<em>str</em><em>, </em><em>optional</em>) – Name of a matplotlib colormap. If None, a default that suits
+the property is used.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="segmenteverygrain.GrainPlot.set_point">
 <span class="sig-name descname"><span class="pre">set_point</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xy</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">foreground</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Circle</span></span></span><a class="headerlink" href="#segmenteverygrain.GrainPlot.set_point" title="Link to this definition">¶</a></dt>
 <dd><p>Set point prompt, either foreground or background.</p>
@@ -456,6 +476,23 @@ If False, will prefer measurements directly from grain coords.</p>
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="segmenteverygrain.Grain.measure_shape">
+<span class="sig-name descname"><span class="pre">measure_shape</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Series</span></span></span><a class="headerlink" href="#segmenteverygrain.Grain.measure_shape" title="Link to this definition">¶</a></dt>
+<dd><p>Measure the shape of the grain outline and add the results to
+self.data: Riley’s sphericity, solidity, and Wadell’s roundness
+(NaN for grains less than 100 pixels across). The grain is measured
+first if it has not been. See <a class="reference internal" href="#segmenteverygrain.measure_shape" title="segmenteverygrain.measure_shape"><code class="xref py py-func docutils literal notranslate"><span class="pre">segmenteverygrain.measure_shape()</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>self.data</strong> – Row for a DataFrame containing computed grain info.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>pd.Series</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py property">
 <dt class="sig sig-object py" id="segmenteverygrain.Grain.polygon">
 <em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">polygon</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Polygon</span></em><a class="headerlink" href="#segmenteverygrain.Grain.polygon" title="Link to this definition">¶</a></dt>
@@ -480,6 +517,89 @@ If False, will prefer measurements directly from grain coords.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="segmenteverygrain.ClickPrompter">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">ClickPrompter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">predictor</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">sam2.sam2_image_predictor.SAM2ImagePredictor</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">image</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">2000</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.ClickPrompter" title="Link to this definition">¶</a></dt>
+<dd><p>Outlines grains from prompts on images of any size.</p>
+<p>SAM sees its input scaled to 1024 x 1024 pixels. Giving it a whole large
+image, or a long narrow one such as a core scan, squeezes the grains, and
+the masks come back coarse. So SAM is given a square window around the
+prompts instead, of the size of the patches that the automatic
+segmentation of large images uses. An image that fits in one window is
+used whole.</p>
+<p>The window is kept while the prompts stay well inside it, so that only
+the first prompt in a new part of the image waits for the image encoder.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="segmenteverygrain.ClickPrompter.predict">
+<span class="sig-name descname"><span class="pre">predict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">box</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">points</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">point_labels</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span></span></span><a class="headerlink" href="#segmenteverygrain.ClickPrompter.predict" title="Link to this definition">¶</a></dt>
+<dd><p>Outline the grain described by prompts given in image coordinates.</p>
+<p>The window is placed around the foreground points and the box;
+prompts outside it are moved to its edge.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>box</strong> (<em>np.ndarray</em><em>, </em><em>optional</em>) – Selection box, as [xmin, ymin, xmax, ymax].</p></li>
+<li><p><strong>points</strong> (<em>list</em><em>, </em><em>optional</em>) – Prompt coordinates, as [(x1, y1), (x2, y2)…].</p></li>
+<li><p><strong>point_labels</strong> (<em>list</em><em>, </em><em>optional</em>) – Bool values for each point, True if inside the grain.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>sx, sy</strong> – Coordinates of the outline in the image, or (None, None) if
+no grain was found.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainColorScale">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">GrainColorScale</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cmap</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">percentiles</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">(2.0,</span> <span class="pre">98.0)</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.GrainColorScale" title="Link to this definition">¶</a></dt>
+<dd><p>Maps the values of a grain property to colors.</p>
+<p>Sizes (area, axis lengths, perimeter) are placed on a logarithmic scale,
+directions (orientation, major axis bearing) on a cyclic one, and
+everything else on a linear scale. The ends of the logarithmic and linear
+scales are percentiles of the values, so that a few stray grains do not
+use up the colors; grains beyond them take the end colors.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainColorScale.colors">
+<span class="sig-name descname"><span class="pre">colors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span></span></span><a class="headerlink" href="#segmenteverygrain.GrainColorScale.colors" title="Link to this definition">¶</a></dt>
+<dd><p>Colors of the given values.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>values</strong> (<em>np.ndarray</em>) – Values of the property.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>colors</strong> – RGBA tuples; gray for values that are not finite.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainColorScale.place">
+<span class="sig-name descname"><span class="pre">place</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="headerlink" href="#segmenteverygrain.GrainColorScale.place" title="Link to this definition">¶</a></dt>
+<dd><p>Where values fall between the two ends of the scale.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>values</strong> (<em>np.ndarray</em>) – Values of the property.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>places</strong> – Numbers between 0 and 1; NaN for values that are not finite.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>np.ndarray</p>
 </dd>
 </dl>
 </dd></dl>
@@ -527,10 +647,12 @@ If False, will prefer measurements directly from grain coords.</p>
 <dt class="sig sig-object py" id="segmenteverygrain.save_grains">
 <span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">save_grains</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fn</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grains</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.save_grains" title="Link to this definition">¶</a></dt>
 <dd><p>Save grain boundaries to a GeoJSON file.</p>
+<p>The size of the image of the grains, if they have one, is recorded in
+the file (see <a class="reference internal" href="#segmenteverygrain.save_polygons" title="segmenteverygrain.save_polygons"><code class="xref py py-func docutils literal notranslate"><span class="pre">segmenteverygrain.save_polygons()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>fn</strong> (<em>str</em>) – Filename for csv to be created.</p></li>
+<li><p><strong>fn</strong> (<em>str</em>) – Filename for GeoJSON file to be created.</p></li>
 <li><p><strong>grains</strong> (<em>list</em>) – List of grains to write to disk.</p></li>
 </ul>
 </dd>
@@ -539,13 +661,17 @@ If False, will prefer measurements directly from grain coords.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="segmenteverygrain.get_summary">
-<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">get_summary</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">grains</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">px_per_m</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">DataFrame</span></span></span><a class="headerlink" href="#segmenteverygrain.get_summary" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">get_summary</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">grains</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">px_per_m</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shape</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">DataFrame</span></span></span><a class="headerlink" href="#segmenteverygrain.get_summary" title="Link to this definition">¶</a></dt>
 <dd><p>Summarize grain information as a DataFrame.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>grains</strong> (<em>list</em>) – List of grains to measure and summarize.</p></li>
 <li><p><strong>px_per_m</strong> (<em>float</em><em>, </em><em>default 1.</em>) – Optional conversion from pixels to meters.</p></li>
+<li><p><strong>shape</strong> (<em>bool</em><em>, </em><em>default True</em>) – Whether to include the shape of the grain outlines (sphericity,
+solidity and roundness; see Grain.measure_shape). Grains that have
+not had their shape measured are measured now, which takes a few
+milliseconds per grain.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -559,7 +685,7 @@ If False, will prefer measurements directly from grain coords.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="segmenteverygrain.save_summary">
-<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">save_summary</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fn</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grains</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">px_per_m</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.save_summary" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">save_summary</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fn</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grains</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">px_per_m</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shape</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.save_summary" title="Link to this definition">¶</a></dt>
 <dd><p>Save grain measurements as a csv.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -567,6 +693,7 @@ If False, will prefer measurements directly from grain coords.</p>
 <li><p><strong>fn</strong> (<em>str</em>) – Filename for csv to be created.</p></li>
 <li><p><strong>grains</strong> (<em>list</em>) – List of grains to summarize.</p></li>
 <li><p><strong>px_per_m</strong> (<em>float</em><em>, </em><em>default 1.</em>) – Optional conversion from pixels to meters.</p></li>
+<li><p><strong>shape</strong> (<em>bool</em><em>, </em><em>default True</em>) – Whether to include the shape of the grain outlines (see get_summary).</p></li>
 </ul>
 </dd>
 </dl>
@@ -609,6 +736,318 @@ or 0-1 for model training (False).</p></li>
 </dd></dl>
 
 </section>
+</section>
+<section id="grain-shape-and-orientation-grain-shape-module">
+<h2>Grain Shape and Orientation (grain_shape module)<a class="headerlink" href="#grain-shape-and-orientation-grain-shape-module" title="Link to this heading">¶</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainShape">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">GrainShape</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="pre">solidity:</span> <span class="pre">float,</span> <span class="pre">inscribed_radius:</span> <span class="pre">float,</span> <span class="pre">inscribed_center:</span> <span class="pre">tuple[float,</span> <span class="pre">float],</span> <span class="pre">circumscribed_radius:</span> <span class="pre">float,</span> <span class="pre">roundness:</span> <span class="pre">float</span> <span class="pre">|</span> <span class="pre">None</span> <span class="pre">=</span> <span class="pre">None,</span> <span class="pre">corner_roundness:</span> <span class="pre">float</span> <span class="pre">|</span> <span class="pre">None</span> <span class="pre">=</span> <span class="pre">None,</span> <span class="pre">corners:</span> <span class="pre">list[tuple[float,</span> <span class="pre">float,</span> <span class="pre">float]]</span> <span class="pre">=</span> <span class="pre">&lt;factory&gt;</span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.GrainShape" title="Link to this definition">¶</a></dt>
+<dd><p>Shape of one grain as measured on its outline. Lengths are in pixels.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainShape.solidity">
+<span class="sig-name descname"><span class="pre">solidity</span></span><a class="headerlink" href="#segmenteverygrain.GrainShape.solidity" title="Link to this definition">¶</a></dt>
+<dd><p>Area of the grain over the area of its convex hull.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainShape.inscribed_radius">
+<span class="sig-name descname"><span class="pre">inscribed_radius</span></span><a class="headerlink" href="#segmenteverygrain.GrainShape.inscribed_radius" title="Link to this definition">¶</a></dt>
+<dd><p>Radius of the largest circle that fits inside the grain.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainShape.inscribed_center">
+<span class="sig-name descname"><span class="pre">inscribed_center</span></span><a class="headerlink" href="#segmenteverygrain.GrainShape.inscribed_center" title="Link to this definition">¶</a></dt>
+<dd><p>Center (x, y) of the largest inscribed circle.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple of float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainShape.circumscribed_radius">
+<span class="sig-name descname"><span class="pre">circumscribed_radius</span></span><a class="headerlink" href="#segmenteverygrain.GrainShape.circumscribed_radius" title="Link to this definition">¶</a></dt>
+<dd><p>Radius of the smallest circle that contains the grain.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainShape.roundness">
+<span class="sig-name descname"><span class="pre">roundness</span></span><a class="headerlink" href="#segmenteverygrain.GrainShape.roundness" title="Link to this definition">¶</a></dt>
+<dd><p>Wadell’s roundness on the scale of Krumbein’s chart; <code class="docutils literal notranslate"><span class="pre">None</span></code> for a
+grain that is too small for its corners to be measured.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainShape.corner_roundness">
+<span class="sig-name descname"><span class="pre">corner_roundness</span></span><a class="headerlink" href="#segmenteverygrain.GrainShape.corner_roundness" title="Link to this definition">¶</a></dt>
+<dd><p>Wadell’s roundness as measured on the outline, before the correction
+to the scale of Krumbein’s chart.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainShape.corners">
+<span class="sig-name descname"><span class="pre">corners</span></span><a class="headerlink" href="#segmenteverygrain.GrainShape.corners" title="Link to this definition">¶</a></dt>
+<dd><p>Circles <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">radius)</span></code> fitted to the corners of the outline.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list of tuple</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainShape.sphericity">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">sphericity</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></em><a class="headerlink" href="#segmenteverygrain.GrainShape.sphericity" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">sqrt(inscribed</span> <span class="pre">/</span> <span class="pre">circumscribed</span> <span class="pre">diameter)</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Riley’s sphericity</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="segmenteverygrain.OrientationStatistics">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">OrientationStatistics</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">total</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">count</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mean_direction</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alignment</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">p_value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bins</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bin_edges</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.OrientationStatistics" title="Link to this definition">¶</a></dt>
+<dd><p>Directions of the major axes of a set of grains.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="segmenteverygrain.OrientationStatistics.total">
+<span class="sig-name descname"><span class="pre">total</span></span><a class="headerlink" href="#segmenteverygrain.OrientationStatistics.total" title="Link to this definition">¶</a></dt>
+<dd><p>Number of grains measured.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="segmenteverygrain.OrientationStatistics.count">
+<span class="sig-name descname"><span class="pre">count</span></span><a class="headerlink" href="#segmenteverygrain.OrientationStatistics.count" title="Link to this definition">¶</a></dt>
+<dd><p>Number of grains elongated enough to have a direction.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="segmenteverygrain.OrientationStatistics.mean_direction">
+<span class="sig-name descname"><span class="pre">mean_direction</span></span><a class="headerlink" href="#segmenteverygrain.OrientationStatistics.mean_direction" title="Link to this definition">¶</a></dt>
+<dd><p>Mean direction of the major axes in degrees, from 0 to 180, clockwise
+from the top of the image.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="segmenteverygrain.OrientationStatistics.alignment">
+<span class="sig-name descname"><span class="pre">alignment</span></span><a class="headerlink" href="#segmenteverygrain.OrientationStatistics.alignment" title="Link to this definition">¶</a></dt>
+<dd><p>Mean resultant length of the doubled angles: 0 with no preferred
+direction, 1 when all the axes are parallel.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="segmenteverygrain.OrientationStatistics.p_value">
+<span class="sig-name descname"><span class="pre">p_value</span></span><a class="headerlink" href="#segmenteverygrain.OrientationStatistics.p_value" title="Link to this definition">¶</a></dt>
+<dd><p>Probability of this much alignment, or more, among axes drawn from a
+uniform distribution of directions (Rayleigh test).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="segmenteverygrain.OrientationStatistics.bins">
+<span class="sig-name descname"><span class="pre">bins</span></span><a class="headerlink" href="#segmenteverygrain.OrientationStatistics.bins" title="Link to this definition">¶</a></dt>
+<dd><p>Share of the grains (or of their area) in each bin of directions.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="segmenteverygrain.OrientationStatistics.bin_edges">
+<span class="sig-name descname"><span class="pre">bin_edges</span></span><a class="headerlink" href="#segmenteverygrain.OrientationStatistics.bin_edges" title="Link to this definition">¶</a></dt>
+<dd><p>Edges of the bins in degrees, from 0 to 180.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="segmenteverygrain.OrientationStatistics.has_preferred_direction">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">has_preferred_direction</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></em><a class="headerlink" href="#segmenteverygrain.OrientationStatistics.has_preferred_direction" title="Link to this definition">¶</a></dt>
+<dd><p>Whether the axes are aligned more than expected by chance (p &lt; 0.05).</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="segmenteverygrain.measure_shape">
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">measure_shape</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">outline</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Polygon</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_roundness_diameter</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">100.0</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#segmenteverygrain.GrainShape" title="segmenteverygrain.grain_shape.GrainShape"><span class="pre">GrainShape</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="headerlink" href="#segmenteverygrain.measure_shape" title="Link to this definition">¶</a></dt>
+<dd><p>Measure the shape of a grain from its outline.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>outline</strong> (<em>array</em><em> of </em><em>shape</em><em> (</em><em>N</em><em>, </em><em>2</em><em>) or </em><em>shapely.Polygon</em>) – Outline of the grain as (x, y) coordinates in pixels, with or without
+a repeated closing point. For a polygon, the exterior is used.</p></li>
+<li><p><strong>min_roundness_diameter</strong> (<em>float</em><em>, </em><em>optional</em>) – Smallest diameter of the circumscribed circle, in pixels, for which
+the roundness is computed. Defaults to 100.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The shape measures; <code class="docutils literal notranslate"><span class="pre">None</span></code> if the outline has no area.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#segmenteverygrain.GrainShape" title="segmenteverygrain.GrainShape">GrainShape</a> or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="segmenteverygrain.chart_roundness">
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">chart_roundness</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">measured</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="headerlink" href="#segmenteverygrain.chart_roundness" title="Link to this definition">¶</a></dt>
+<dd><p>Put a measured roundness on the scale of Krumbein’s (1941) chart.</p>
+<p>On drawn shapes with clean outlines the corner circles give Wadell’s
+roundness directly. The outlines of real grains are rougher: smoothing
+them rounds the sharpest corners, and the remaining roughness reads as
+corners on round grains, so that the classes 0.1 to 0.9 of the chart are
+measured as 0.24 to 0.77. This curve, fitted to the 81 silhouettes of the
+chart, corrects for that; it leaves 1 at 1.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>measured</strong> (<em>float</em>) – Mean corner radius over the radius of the inscribed circle.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Roundness on the scale of Krumbein’s chart, between 0 and 1.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="segmenteverygrain.major_axis_bearing">
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">major_axis_bearing</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">orientation</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">ndarray</span></span></span><a class="headerlink" href="#segmenteverygrain.major_axis_bearing" title="Link to this definition">¶</a></dt>
+<dd><p>Direction of the major axis in degrees, clockwise from the top of the image.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>orientation</strong> (<em>float</em><em> or </em><em>array</em>) – Orientation as measured by <code class="docutils literal notranslate"><span class="pre">skimage.measure.regionprops</span></code> and by
+<code class="xref py py-func docutils literal notranslate"><span class="pre">segmenteverygrain.interactions.measure_ellipse()</span></code>: the angle
+between the vertical (row) axis of the image and the major axis, in
+radians, counterclockwise.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Bearing in degrees, at least 0 and less than 180.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float or array</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="segmenteverygrain.orientation_statistics">
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">orientation_statistics</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">orientation</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">major_axis_length</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">minor_axis_length</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_elongation</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_bins</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">18</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#segmenteverygrain.OrientationStatistics" title="segmenteverygrain.grain_shape.OrientationStatistics"><span class="pre">OrientationStatistics</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="headerlink" href="#segmenteverygrain.orientation_statistics" title="Link to this definition">¶</a></dt>
+<dd><p>Mean direction, alignment and Rayleigh test of the major axes of grains.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>orientation</strong> (<em>sequence</em><em> of </em><em>float</em>) – Orientations of the grains in radians, as in the <code class="docutils literal notranslate"><span class="pre">orientation</span></code>
+column of the grain summary (see <a class="reference internal" href="#segmenteverygrain.major_axis_bearing" title="segmenteverygrain.major_axis_bearing"><code class="xref py py-func docutils literal notranslate"><span class="pre">major_axis_bearing()</span></code></a>).</p></li>
+<li><p><strong>major_axis_length</strong> (<em>sequence</em><em> of </em><em>float</em>) – Axis lengths of the grains, in any unit.</p></li>
+<li><p><strong>minor_axis_length</strong> (<em>sequence</em><em> of </em><em>float</em>) – Axis lengths of the grains, in any unit.</p></li>
+<li><p><strong>weights</strong> (<em>sequence</em><em> of </em><em>float</em><em>, </em><em>optional</em>) – Weights of the grains, e.g., their areas for area-weighted statistics.
+With weights, the Rayleigh test uses Kish’s effective number of grains
+instead of their count.</p></li>
+<li><p><strong>min_elongation</strong> (<em>float</em><em>, </em><em>optional</em>) – Grains with a ratio of major to minor axis below this value are left
+out, as too equant to have a direction. Defaults to 1.2.</p></li>
+<li><p><strong>n_bins</strong> (<em>int</em><em>, </em><em>optional</em>) – Number of bins of directions between 0 and 180 degrees. Defaults to 18
+(ten degrees each).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">None</span></code> if no grain is elongated enough to have a direction.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#segmenteverygrain.OrientationStatistics" title="segmenteverygrain.OrientationStatistics">OrientationStatistics</a> or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="segmenteverygrain.plot_rose_diagram">
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">plot_rose_diagram</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">statistics</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#segmenteverygrain.OrientationStatistics" title="segmenteverygrain.OrientationStatistics"><span class="pre">OrientationStatistics</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">ax</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="s"><span class="pre">'matplotlib.axes.Axes'</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">color</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'tab:blue'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mean_color</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'tab:orange'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">matplotlib.axes.Axes</span></span></span><a class="headerlink" href="#segmenteverygrain.plot_rose_diagram" title="Link to this definition">¶</a></dt>
+<dd><p>Plot a rose diagram of the major axes of the grains.</p>
+<p>Each bin of directions is drawn as a wedge on both sides of the center,
+because an axis points both ways. The area of a wedge, not its length, is
+proportional to the share of the grains in the bin. Zero degrees is at the
+top of the image and angles increase clockwise. The mean direction is
+drawn if the Rayleigh test finds a preferred direction (p &lt; 0.05).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>statistics</strong> (<a class="reference internal" href="#segmenteverygrain.OrientationStatistics" title="segmenteverygrain.OrientationStatistics"><em>OrientationStatistics</em></a>) – Output of <a class="reference internal" href="#segmenteverygrain.orientation_statistics" title="segmenteverygrain.orientation_statistics"><code class="xref py py-func docutils literal notranslate"><span class="pre">orientation_statistics()</span></code></a>.</p></li>
+<li><p><strong>ax</strong> (<em>matplotlib polar axes</em><em>, </em><em>optional</em>) – Axes to draw on; created if not given.</p></li>
+<li><p><strong>color</strong> (<em>str</em><em>, </em><em>optional</em>) – Color of the wedges.</p></li>
+<li><p><strong>mean_color</strong> (<em>str</em><em>, </em><em>optional</em>) – Color of the line of the mean direction.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The polar axes of the diagram.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>matplotlib.axes.Axes</p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 <section id="grain-extraction-and-clustering-grain-utils-module">
 <h2>Grain Extraction and Clustering (grain_utils module)<a class="headerlink" href="#grain-extraction-and-clustering-grain-utils-module" title="Link to this heading">¶</a></h2>
@@ -1820,11 +2259,19 @@ If the area of the representative polygon is greater than the minimum area thres
 
 <dl class="py function">
 <dt class="sig sig-object py" id="segmenteverygrain.read_polygons">
-<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">read_polygons</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fname</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.read_polygons" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">read_polygons</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fname</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">image_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.read_polygons" title="Link to this definition">¶</a></dt>
 <dd><p>Reads polygons from a GeoJSON file.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>fname</strong> (<em>str</em>) – The file path to the GeoJSON file.</p>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>fname</strong> (<em>str</em>) – The file path to the GeoJSON file.</p></li>
+<li><p><strong>image_size</strong> (<em>tuple</em><em> of </em><em>int</em><em>, </em><em>optional</em>) – Size <code class="docutils literal notranslate"><span class="pre">(width,</span> <span class="pre">height)</span></code> in pixels of the image the polygons will be
+used with. If the file records the size of the image the polygons were
+drawn on (see <a class="reference internal" href="#segmenteverygrain.save_polygons" title="segmenteverygrain.save_polygons"><code class="xref py py-func docutils literal notranslate"><span class="pre">save_polygons()</span></code></a>) and that size is different, the
+polygons are scaled to fit <code class="docutils literal notranslate"><span class="pre">image_size</span></code>. They are left as they are
+if the two images do not have the same proportions (to within 1%), or
+if the file records no size.</p></li>
+</ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>A list of Shapely Polygon objects extracted from the GeoJSON file.</p>
@@ -1837,13 +2284,17 @@ If the area of the representative polygon is greater than the minimum area thres
 
 <dl class="py function">
 <dt class="sig sig-object py" id="segmenteverygrain.save_polygons">
-<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">save_polygons</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">polygons</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fname</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.save_polygons" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">save_polygons</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">polygons</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fname</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">image_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.save_polygons" title="Link to this definition">¶</a></dt>
 <dd><p>Save a list of polygons to a file in GeoJSON format.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>polygons</strong> (<em>list</em>) – A list of Shapely polygon objects to be saved.</p></li>
 <li><p><strong>fname</strong> (<em>str</em>) – The filename where the GeoJSON data will be saved.</p></li>
+<li><p><strong>image_size</strong> (<em>tuple</em><em> of </em><em>int</em><em>, </em><em>optional</em>) – Size <code class="docutils literal notranslate"><span class="pre">(width,</span> <span class="pre">height)</span></code> in pixels of the image the polygons were
+drawn on. It is stored in the file as the <code class="docutils literal notranslate"><span class="pre">image_size</span></code> member, as
+the SegmentEveryGrain apps do, so that the polygons can be fitted to
+a copy of the image of another size when they are read.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -2701,6 +3152,7 @@ using the ‘onpress2’ function.</p>
 <li class="toctree-l1"><a class="reference internal" href="getting_started.html#training-the-u-net-model-from-scratch">Training the U-Net model from scratch</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">API Reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#interactive-editing-interactions-module">Interactive Editing (interactions module)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#grain-shape-and-orientation-grain-shape-module">Grain Shape and Orientation (grain_shape module)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#grain-extraction-and-clustering-grain-utils-module">Grain Extraction and Clustering (grain_utils module)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#core-segmentation-functions">Core Segmentation Functions</a></li>
 </ul>

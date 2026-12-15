@@ -145,7 +145,6 @@ Grains should be well defined in the image and not too small (e.g., only a few p
 
 <span class="c1"># Set up SAM 2.1 predictor for adding new grains</span>
 <span class="n">predictor</span> <span class="o">=</span> <span class="n">SAM2ImagePredictor</span><span class="p">(</span><span class="n">sam</span><span class="p">)</span>
-<span class="n">predictor</span><span class="o">.</span><span class="n">set_image</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>Then create the interactive plot:</p>
@@ -158,10 +157,35 @@ Grains should be well defined in the image and not too small (e.g., only a few p
     <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mi">8</span><span class="p">),</span>                <span class="c1"># Figure size in inches</span>
     <span class="n">scale_m</span><span class="o">=</span><span class="mi">500</span><span class="o">*</span><span class="mf">1e-6</span><span class="p">,</span>               <span class="c1"># Length of scale bar in meters (for unit conversion)</span>
     <span class="n">px_per_m</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>                   <span class="c1"># Pixels per meter (will be updated if scale bar is drawn)</span>
+    <span class="n">color_by</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>                  <span class="c1"># Grain property to color the grains by (see below)</span>
+    <span class="n">prompt_window</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span>             <span class="c1"># Side of the image window given to SAM around a prompt (pixels)</span>
 <span class="p">)</span>
 <span class="n">plot</span><span class="o">.</span><span class="n">activate</span><span class="p">()</span>
 </pre></div>
 </div>
+<p>When a new grain is created, SAM is given a square window of the image around the prompts, <code class="docutils literal notranslate"><span class="pre">prompt_window</span></code> pixels on a side, rather than the whole image.
+SAM scales its input to 1024 x 1024 pixels, so on a large image (or a long and narrow one, such as a core scan) the outlines obtained from the whole image are coarse.
+The window is kept as long as the prompts stay well inside it, so that only the first click in a new part of the image has to wait for the SAM image encoder.
+An image that fits in one window is used whole. It is not necessary to call <code class="docutils literal notranslate"><span class="pre">predictor.set_image(image)</span></code> before creating the plot; if it has been called on an image that fits in one window, that embedding is used.
+The windowing is done by the <code class="docutils literal notranslate"><span class="pre">ClickPrompter</span></code> class, which can also be used on its own:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">prompter</span> <span class="o">=</span> <span class="n">si</span><span class="o">.</span><span class="n">ClickPrompter</span><span class="p">(</span><span class="n">predictor</span><span class="p">,</span> <span class="n">image</span><span class="p">,</span> <span class="n">window_size</span><span class="o">=</span><span class="mi">2000</span><span class="p">)</span>
+<span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">prompter</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">points</span><span class="o">=</span><span class="p">[(</span><span class="mi">2500</span><span class="p">,</span> <span class="mi">1200</span><span class="p">)],</span> <span class="n">point_labels</span><span class="o">=</span><span class="p">[</span><span class="kc">True</span><span class="p">])</span>  <span class="c1"># outline in image coordinates</span>
+</pre></div>
+</div>
+<p>By default each grain has a color of its own, sampled at random from <code class="docutils literal notranslate"><span class="pre">color_palette</span></code>. With <code class="docutils literal notranslate"><span class="pre">color_by</span></code>, the grains are colored by one of the columns of the grain summary instead:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">plot</span> <span class="o">=</span> <span class="n">si</span><span class="o">.</span><span class="n">GrainPlot</span><span class="p">(</span><span class="n">grains</span><span class="p">,</span> <span class="n">image</span><span class="o">=</span><span class="n">image</span><span class="p">,</span> <span class="n">predictor</span><span class="o">=</span><span class="n">predictor</span><span class="p">,</span> <span class="n">color_by</span><span class="o">=</span><span class="s1">'major_axis_length'</span><span class="p">)</span>
+<span class="n">plot</span><span class="o">.</span><span class="n">activate</span><span class="p">()</span>
+
+<span class="n">plot</span><span class="o">.</span><span class="n">set_color_by</span><span class="p">(</span><span class="s1">'roundness'</span><span class="p">)</span>            <span class="c1"># change the coloring of an open plot</span>
+<span class="n">plot</span><span class="o">.</span><span class="n">set_color_by</span><span class="p">(</span><span class="s1">'major_axis_bearing'</span><span class="p">)</span>   <span class="c1"># direction of the major axis</span>
+<span class="n">plot</span><span class="o">.</span><span class="n">set_color_by</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>                   <span class="c1"># back to one color per grain</span>
+</pre></div>
+</div>
+<p>Sizes (<code class="docutils literal notranslate"><span class="pre">area</span></code>, <code class="docutils literal notranslate"><span class="pre">major_axis_length</span></code>, <code class="docutils literal notranslate"><span class="pre">minor_axis_length</span></code>, <code class="docutils literal notranslate"><span class="pre">perimeter</span></code>) are placed on a logarithmic scale and other properties (e.g., <code class="docutils literal notranslate"><span class="pre">sphericity</span></code>, <code class="docutils literal notranslate"><span class="pre">solidity</span></code>, <code class="docutils literal notranslate"><span class="pre">roundness</span></code>, <code class="docutils literal notranslate"><span class="pre">axis_ratio</span></code>) on a linear one.
+The two ends of the colors are the 2nd and 98th percentiles of the grains, so that a few unusually small or large grains do not use up the colors; grains beyond these values take the end colors.
+Directions (<code class="docutils literal notranslate"><span class="pre">major_axis_bearing</span></code>, <code class="docutils literal notranslate"><span class="pre">orientation</span></code>) are colored with a cyclic colormap, and only for grains whose major axis is at least 1.2 times the minor axis.
+Grains for which the property is not available (e.g., the roundness of grains less than 100 pixels across) are gray. A legend is drawn in the lower left corner of the plot.
+The default colormaps are ‘viridis’ and, for directions, ‘hsv’; any other matplotlib colormap can be given as <code class="docutils literal notranslate"><span class="pre">color_palette</span></code>.</p>
 <p>Interactive controls (also shown in the figure title bar):</p>
 <p><strong>Mouse controls:</strong></p>
 <ul class="simple">
@@ -217,6 +241,56 @@ Grains should be well defined in the image and not too small (e.g., only a few p
 <span class="p">)</span>
 </pre></div>
 </div>
+<section id="grain-shape-and-orientation">
+<h3>Grain shape and orientation<a class="headerlink" href="#grain-shape-and-orientation" title="Link to this heading">¶</a></h3>
+<p>In addition to the area, the perimeter, and the axes of the best-fit ellipse,
+the summary dataframe contains the following columns, which are the same as
+those written by the SegmentEveryGrain macOS and iOS apps:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">major_axis_bearing</span></code>: direction of the major axis in degrees, from 0 to
+180, clockwise from the top of the image. (The <code class="docutils literal notranslate"><span class="pre">orientation</span></code> column is the
+same angle as defined by scikit-image: in radians, counterclockwise from the
+vertical axis of the image.)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">axis_ratio</span></code>: minor axis length over major axis length.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sphericity</span></code>: inscribed circle sphericity of Riley (1941), the square root
+of the diameter of the largest inscribed circle over the diameter of the
+smallest circumscribed circle.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">solidity</span></code>: area of the grain over the area of its convex hull.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">roundness</span></code>: roundness of Wadell (1932), the mean radius of the circles
+fitted to the corners of the outline over the radius of the largest
+inscribed circle, computed following Zheng and Hryciw (2015) and corrected
+to the scale of the chart of Krumbein (1941). It is only computed for grains
+that are at least 100 pixels across (<code class="docutils literal notranslate"><span class="pre">NaN</span></code> otherwise): the corners of
+smaller grains are only a few pixels in size.</p></li>
+</ul>
+<p>The last three are measured on the grain outlines when the summary is created,
+which takes a few milliseconds per grain; use <code class="docutils literal notranslate"><span class="pre">si.get_summary(grains,</span>
+<span class="pre">px_per_m,</span> <span class="pre">shape=False)</span></code> to leave them out. A single outline can be measured
+with <code class="docutils literal notranslate"><span class="pre">seg.measure_shape</span></code>, which also returns the inscribed circle and the
+circles fitted to the corners.</p>
+<p>The major axes of the grains are axial data (an axis has no head or tail), so
+their mean direction is computed from the doubled angles. The function
+<code class="docutils literal notranslate"><span class="pre">orientation_statistics</span></code> returns the mean direction, the alignment (mean
+resultant length, between 0 and 1), and the <em>p</em>-value of the Rayleigh test of
+uniformity; grains with a ratio of major to minor axis lower than
+<code class="docutils literal notranslate"><span class="pre">min_elongation</span></code> are left out, as they are too equant to have a direction:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">stats</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">orientation_statistics</span><span class="p">(</span>
+    <span class="n">summary</span><span class="p">[</span><span class="s1">'orientation'</span><span class="p">],</span>
+    <span class="n">summary</span><span class="p">[</span><span class="s1">'major_axis_length'</span><span class="p">],</span>
+    <span class="n">summary</span><span class="p">[</span><span class="s1">'minor_axis_length'</span><span class="p">],</span>
+    <span class="n">weights</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>        <span class="c1"># or summary['area'] for area weighting</span>
+    <span class="n">min_elongation</span><span class="o">=</span><span class="mf">1.2</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">stats</span><span class="o">.</span><span class="n">mean_direction</span><span class="p">,</span> <span class="n">stats</span><span class="o">.</span><span class="n">alignment</span><span class="p">,</span> <span class="n">stats</span><span class="o">.</span><span class="n">p_value</span><span class="p">)</span>
+
+<span class="c1"># Rose diagram of the major axes (0 degrees is the top of the image)</span>
+<span class="n">ax</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">plot_rose_diagram</span><span class="p">(</span><span class="n">stats</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>In the rose diagram the area of each wedge is proportional to the share of the
+grains in that range of directions, and the mean direction is drawn if the
+Rayleigh test indicates a preferred direction (<em>p</em> &lt; 0.05).</p>
+</section>
 <section id="area-weighted-grain-size-distributions">
 <h3>Area-weighted grain size distributions<a class="headerlink" href="#area-weighted-grain-size-distributions" title="Link to this heading">¶</a></h3>
 <p>Counting grains in an image produces a <em>number-weighted</em> distribution: every
@@ -401,7 +475,6 @@ make notebook frontends sluggish or appear to hang.</p>
 </div>
 <p>To interactively edit the results, convert to Grain objects and use GrainPlot:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">grains</span> <span class="o">=</span> <span class="n">si</span><span class="o">.</span><span class="n">polygons_to_grains</span><span class="p">(</span><span class="n">all_grains</span><span class="p">,</span> <span class="n">image</span><span class="o">=</span><span class="n">image</span><span class="p">)</span>
-<span class="n">predictor</span><span class="o">.</span><span class="n">set_image</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
 
 <span class="n">plot</span> <span class="o">=</span> <span class="n">si</span><span class="o">.</span><span class="n">GrainPlot</span><span class="p">(</span>
     <span class="n">grains</span><span class="p">,</span>
