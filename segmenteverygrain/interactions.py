@@ -2012,8 +2012,11 @@ def load_grains(fn: str, image: np.ndarray = None) -> list:
 
 
 def save_grains(fn: str, grains: list):
-    ''' 
+    '''
     Save grain boundaries to a GeoJSON file.
+
+    The size of the image of the grains, if they have one, is recorded in
+    the file (see :func:`segmenteverygrain.save_polygons`).
 
     Parameters
     ----------
@@ -2021,9 +2024,6 @@ def save_grains(fn: str, grains: list):
         Filename for GeoJSON file to be created.
     grains : list
         List of grains to write to disk.
-
-    The size of the image of the grains, if they have one, is recorded in
-    the file (see :func:`segmenteverygrain.save_polygons`).
     '''
     image_size = None
     for g in grains:
