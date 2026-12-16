@@ -407,6 +407,63 @@ The ``interactions`` module provides convenient functions for saving all results
    # Save human-readable mask (0-255 values)
    si.save_mask(out_fn + '_mask2.jpg', grains, image, scale=True)
 
+Site collections for maps
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Photos taken at different places (along a river, for example) can be gathered
+in a *site collection*: a folder that holds the location of each photo and a
+summary of its grains, for showing on a map. ``add_site`` adds a segmented
+photo to the collection:
+
+.. code-block:: python
+
+   count, replaced = seg.add_site(
+       'my_sites',                 # folder of the collection (created if needed)
+       grains,                     # Grain objects or shapely polygons
+       fname,                      # the image file
+       px_per_m=plot.px_per_m,     # scale of the photo; leave out if it has none
+   )
+
+The location (latitude, longitude and, when available, altitude) and the time
+the photo was taken are read from the EXIF metadata of the image file, which
+phones and many cameras record; ``seg.read_photo_location(fname)`` returns
+them on their own, or ``None`` if the file records no position. If the photo
+has no position, or the image is an array rather than a file, pass
+``location=(latitude, longitude)`` in degrees (and ``name`` for an array).
+The name of the site is the name of the image file without its extension;
+adding a photo with the name of a site that is already in the collection
+replaces that site.
+
+The folder holds three things:
+
+* ``sites.geojson``: one point per photo (WGS 84), which opens in QGIS and
+  other GIS software. Its properties include the number of grains, the 16th,
+  50th and 84th percentiles of the minor and major axis lengths, by number of
+  grains (``d16_minor``, ``d50_minor``, ...) and weighted by grain area
+  (``d50_minor_weighted``, ...), and the mean direction, alignment and
+  Rayleigh test of the major axes (``mean_direction``, ``alignment``,
+  ``rayleigh_p``; see :ref:`Grain shape and orientation`). Sizes are in
+  millimeters when ``px_per_m`` is given and in pixels otherwise, as the
+  ``unit`` property says.
+* ``thumbnails/``: a picture of each photo with its grains, at most 800 pixels
+  on a side.
+* ``sites.kmz``: the same points for Google Earth, with the pictures and the
+  grain sizes in the description of each placemark. It is written again from
+  ``sites.geojson`` after every change.
+
+``seg.read_sites('my_sites')`` returns the collection as a pandas dataframe
+with one row per site, and ``seg.remove_site('my_sites', name)`` removes a
+site.
+
+The files have the layout of the site collections of the SegmentEveryGrain
+iOS and macOS apps, so that photos can be added to the same folder from the
+apps and from Python. One difference is that the apps take the first grain
+size at which the cumulative curve reaches a percentile, whereas the package
+interpolates (:func:`segmenteverygrain.weighted_percentile`), so the
+percentiles of the same grains can differ slightly. Note also that the
+package loads images without applying the EXIF orientation, so the picture of
+a photo that the camera stored rotated is rotated as well.
+
 Large image processing
 ~~~~~~~~~~~~~~~~~~~~~~
 

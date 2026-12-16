@@ -1120,6 +1120,143 @@ drawn if the Rayleigh test finds a preferred direction (p &lt; 0.05).</p>
 </dd></dl>
 
 </section>
+<section id="site-collections-sites-module">
+<h2>Site Collections (sites module)<a class="headerlink" href="#site-collections-sites-module" title="Link to this heading">¶</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="segmenteverygrain.add_site">
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">add_site</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">folder</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">PathLike</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grains</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">image</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">PathLike</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">location</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">px_per_m</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_elongation</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">edge_grains_left_out</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#segmenteverygrain.add_site" title="Link to this definition">¶</a></dt>
+<dd><p>Add a segmented photo to a site collection.</p>
+<p>The collection is a folder with <code class="docutils literal notranslate"><span class="pre">sites.geojson</span></code> (one point per photo,
+with the grain sizes as properties), <code class="docutils literal notranslate"><span class="pre">thumbnails/</span></code> (a picture of each
+photo with its grains) and <code class="docutils literal notranslate"><span class="pre">sites.kmz</span></code> (the same for Google Earth).
+The folder and the files are created if they do not exist. A photo with
+the name of one that is already in the collection replaces it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>folder</strong> (<em>str</em><em> or </em><em>path</em>) – The folder of the collection.</p></li>
+<li><p><strong>grains</strong> (<em>sequence</em>) – The grains of the photo: <a class="reference internal" href="#segmenteverygrain.Grain" title="segmenteverygrain.Grain"><code class="xref py py-class docutils literal notranslate"><span class="pre">Grain</span></code></a> objects
+or shapely polygons, in the pixel coordinates of the image.</p></li>
+<li><p><strong>image</strong> (<em>str</em><em>, </em><em>path</em><em> or </em><em>numpy.ndarray</em>) – The photo: an image file, from which the location is read as well,
+or an RGB array of shape <code class="docutils literal notranslate"><span class="pre">(H,</span> <span class="pre">W,</span> <span class="pre">3)</span></code>; <code class="docutils literal notranslate"><span class="pre">name</span></code> and <code class="docutils literal notranslate"><span class="pre">location</span></code>
+must then be given.</p></li>
+<li><p><strong>name</strong> (<em>str</em><em>, </em><em>optional</em>) – Name of the site. Defaults to the name of the image file without
+its extension.</p></li>
+<li><p><strong>location</strong> (<em>dict</em><em> or </em><em>(</em><em>latitude</em><em>, </em><em>longitude</em><em>[</em><em>, </em><em>altitude</em><em>]</em><em>)</em><em>, </em><em>optional</em>) – Where the photo was taken, in degrees (WGS 84), with the altitude in
+meters; a dict may also have <code class="docutils literal notranslate"><span class="pre">&quot;time&quot;</span></code>. Defaults to the location in
+the EXIF metadata of the image file (see
+<a class="reference internal" href="#segmenteverygrain.read_photo_location" title="segmenteverygrain.read_photo_location"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_photo_location()</span></code></a>).</p></li>
+<li><p><strong>px_per_m</strong> (<em>float</em><em>, </em><em>optional</em>) – Scale of the photo in pixels per meter. Sizes are then written in
+millimeters; without it they are in pixels.</p></li>
+<li><p><strong>min_elongation</strong> (<em>float</em>) – Grains with a ratio of major to minor axis below this value are
+left out of the directions (see
+<a class="reference internal" href="#segmenteverygrain.orientation_statistics" title="segmenteverygrain.orientation_statistics"><code class="xref py py-func docutils literal notranslate"><span class="pre">orientation_statistics()</span></code></a>). Defaults to 1.2.</p></li>
+<li><p><strong>edge_grains_left_out</strong> (<em>bool</em>) – Whether grains cut by the edge of the photo were removed from
+<code class="docutils literal notranslate"><span class="pre">grains</span></code>; this is only recorded in the file.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>count</strong> (<em>int</em>) – Number of sites in the collection.</p></li>
+<li><p><strong>replaced</strong> (<em>bool</em>) – Whether a site with the same name was replaced.</p></li>
+</ul>
+</p>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p>The percentiles are those of <a class="reference internal" href="#segmenteverygrain.weighted_percentile" title="segmenteverygrain.weighted_percentile"><code class="xref py py-func docutils literal notranslate"><span class="pre">segmenteverygrain.weighted_percentile()</span></code></a>,
+by number of grains (<code class="docutils literal notranslate"><span class="pre">d50_minor</span></code>, …) and weighted by grain area
+(<code class="docutils literal notranslate"><span class="pre">d50_minor_weighted</span></code>, …). The apps take the first grain size at
+which the cumulative curve reaches the percentile, without interpolating,
+so their values for the same grains can differ slightly.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="segmenteverygrain.read_sites">
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">read_sites</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">folder</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">PathLike</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">DataFrame</span></span></span><a class="headerlink" href="#segmenteverygrain.read_sites" title="Link to this definition">¶</a></dt>
+<dd><p>Read the sites of a site collection.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>folder</strong> (<em>str</em><em> or </em><em>path</em>) – The folder of the collection (with <code class="docutils literal notranslate"><span class="pre">sites.geojson</span></code> in it).</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>sites</strong> – One row per site, in the order they were added, with the properties
+of <code class="docutils literal notranslate"><span class="pre">sites.geojson</span></code> as columns (<code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">latitude</span></code>,
+<code class="docutils literal notranslate"><span class="pre">longitude</span></code>, <code class="docutils literal notranslate"><span class="pre">altitude</span></code>, <code class="docutils literal notranslate"><span class="pre">time</span></code>, <code class="docutils literal notranslate"><span class="pre">grains</span></code>, <code class="docutils literal notranslate"><span class="pre">unit</span></code>,
+<code class="docutils literal notranslate"><span class="pre">d50_minor</span></code>, …). <code class="docutils literal notranslate"><span class="pre">thumbnail</span></code> is the full path of the picture.
+Empty if the folder has no collection.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>pandas.DataFrame</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="segmenteverygrain.remove_site">
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">remove_site</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">folder</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">PathLike</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">int</span></span></span><a class="headerlink" href="#segmenteverygrain.remove_site" title="Link to this definition">¶</a></dt>
+<dd><p>Remove a site from a site collection, with its picture.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>folder</strong> (<em>str</em><em> or </em><em>path</em>) – The folder of the collection.</p></li>
+<li><p><strong>name</strong> (<em>str</em>) – Name of the site.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>count</strong> – Number of sites left in the collection.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="segmenteverygrain.read_photo_location">
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">read_photo_location</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">image_file</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">PathLike</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="headerlink" href="#segmenteverygrain.read_photo_location" title="Link to this definition">¶</a></dt>
+<dd><p>Read where and when a photo was taken from its EXIF metadata.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>image_file</strong> (<em>str</em><em> or </em><em>path</em>) – The image file (JPEG, HEIC with a suitable Pillow plugin, TIFF, …).</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>location</strong> – <code class="docutils literal notranslate"><span class="pre">&quot;latitude&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;longitude&quot;</span></code> in degrees (north and east are
+positive), <code class="docutils literal notranslate"><span class="pre">&quot;altitude&quot;</span></code> in meters above sea level (or None) and
+<code class="docutils literal notranslate"><span class="pre">&quot;time&quot;</span></code>, the time the photo was taken in the local time of the
+camera, such as <code class="docutils literal notranslate"><span class="pre">&quot;2026-05-17T10:22:31&quot;</span></code>, followed by the offset
+from UTC (<code class="docutils literal notranslate"><span class="pre">&quot;-05:00&quot;</span></code>) when the photo records one (or None).
+<code class="docutils literal notranslate"><span class="pre">None</span></code> if the file records no position.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="segmenteverygrain.site_thumbnail">
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">site_thumbnail</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">image</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grains</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_side</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">800</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Image</span></span></span><a class="headerlink" href="#segmenteverygrain.site_thumbnail" title="Link to this definition">¶</a></dt>
+<dd><p>A small picture of an image with its grains drawn on it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>image</strong> (<em>numpy.ndarray</em>) – RGB image of shape <code class="docutils literal notranslate"><span class="pre">(H,</span> <span class="pre">W,</span> <span class="pre">3)</span></code>, uint8.</p></li>
+<li><p><strong>grains</strong> (<em>sequence</em>) – Shapely polygons or <a class="reference internal" href="#segmenteverygrain.Grain" title="segmenteverygrain.Grain"><code class="xref py py-class docutils literal notranslate"><span class="pre">Grain</span></code></a> objects, in
+the pixel coordinates of the image.</p></li>
+<li><p><strong>max_side</strong> (<em>int</em>) – Longest side of the picture, in pixels. Defaults to 800.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The picture (RGB).</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>PIL.Image.Image</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
 <section id="grain-extraction-and-clustering-grain-utils-module">
 <h2>Grain Extraction and Clustering (grain_utils module)<a class="headerlink" href="#grain-extraction-and-clustering-grain-utils-module" title="Link to this heading">¶</a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">grain_utils</span></code> module provides functions for extracting individual grain images, extracting features, and clustering grains.</p>
@@ -3318,6 +3455,7 @@ using the ‘onpress2’ function.</p>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">API Reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#interactive-editing-interactions-module">Interactive Editing (interactions module)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#grain-shape-and-orientation-grain-shape-module">Grain Shape and Orientation (grain_shape module)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#site-collections-sites-module">Site Collections (sites module)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#grain-extraction-and-clustering-grain-utils-module">Grain Extraction and Clustering (grain_utils module)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#core-segmentation-functions">Core Segmentation Functions</a></li>
 </ul>

@@ -389,6 +389,58 @@ analyses.</p>
 </pre></div>
 </div>
 </section>
+<section id="site-collections-for-maps">
+<h2>Site collections for maps<a class="headerlink" href="#site-collections-for-maps" title="Link to this heading">¶</a></h2>
+<p>Photos taken at different places (along a river, for example) can be gathered
+in a <em>site collection</em>: a folder that holds the location of each photo and a
+summary of its grains, for showing on a map. <code class="docutils literal notranslate"><span class="pre">add_site</span></code> adds a segmented
+photo to the collection:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">count</span><span class="p">,</span> <span class="n">replaced</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">add_site</span><span class="p">(</span>
+    <span class="s1">'my_sites'</span><span class="p">,</span>                 <span class="c1"># folder of the collection (created if needed)</span>
+    <span class="n">grains</span><span class="p">,</span>                     <span class="c1"># Grain objects or shapely polygons</span>
+    <span class="n">fname</span><span class="p">,</span>                      <span class="c1"># the image file</span>
+    <span class="n">px_per_m</span><span class="o">=</span><span class="n">plot</span><span class="o">.</span><span class="n">px_per_m</span><span class="p">,</span>     <span class="c1"># scale of the photo; leave out if it has none</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>The location (latitude, longitude and, when available, altitude) and the time
+the photo was taken are read from the EXIF metadata of the image file, which
+phones and many cameras record; <code class="docutils literal notranslate"><span class="pre">seg.read_photo_location(fname)</span></code> returns
+them on their own, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if the file records no position. If the photo
+has no position, or the image is an array rather than a file, pass
+<code class="docutils literal notranslate"><span class="pre">location=(latitude,</span> <span class="pre">longitude)</span></code> in degrees (and <code class="docutils literal notranslate"><span class="pre">name</span></code> for an array).
+The name of the site is the name of the image file without its extension;
+adding a photo with the name of a site that is already in the collection
+replaces that site.</p>
+<p>The folder holds three things:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">sites.geojson</span></code>: one point per photo (WGS 84), which opens in QGIS and
+other GIS software. Its properties include the number of grains, the 16th,
+50th and 84th percentiles of the minor and major axis lengths, by number of
+grains (<code class="docutils literal notranslate"><span class="pre">d16_minor</span></code>, <code class="docutils literal notranslate"><span class="pre">d50_minor</span></code>, …) and weighted by grain area
+(<code class="docutils literal notranslate"><span class="pre">d50_minor_weighted</span></code>, …), and the mean direction, alignment and
+Rayleigh test of the major axes (<code class="docutils literal notranslate"><span class="pre">mean_direction</span></code>, <code class="docutils literal notranslate"><span class="pre">alignment</span></code>,
+<code class="docutils literal notranslate"><span class="pre">rayleigh_p</span></code>; see <a class="reference internal" href="#grain-shape-and-orientation"><span class="std std-ref">Grain shape and orientation</span></a>). Sizes are in
+millimeters when <code class="docutils literal notranslate"><span class="pre">px_per_m</span></code> is given and in pixels otherwise, as the
+<code class="docutils literal notranslate"><span class="pre">unit</span></code> property says.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">thumbnails/</span></code>: a picture of each photo with its grains, at most 800 pixels
+on a side.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sites.kmz</span></code>: the same points for Google Earth, with the pictures and the
+grain sizes in the description of each placemark. It is written again from
+<code class="docutils literal notranslate"><span class="pre">sites.geojson</span></code> after every change.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">seg.read_sites('my_sites')</span></code> returns the collection as a pandas dataframe
+with one row per site, and <code class="docutils literal notranslate"><span class="pre">seg.remove_site('my_sites',</span> <span class="pre">name)</span></code> removes a
+site.</p>
+<p>The files have the layout of the site collections of the SegmentEveryGrain
+iOS and macOS apps, so that photos can be added to the same folder from the
+apps and from Python. One difference is that the apps take the first grain
+size at which the cumulative curve reaches a percentile, whereas the package
+interpolates (<a class="reference internal" href="api_reference.html#segmenteverygrain.weighted_percentile" title="segmenteverygrain.weighted_percentile"><code class="xref py py-func docutils literal notranslate"><span class="pre">segmenteverygrain.weighted_percentile()</span></code></a>), so the
+percentiles of the same grains can differ slightly. Note also that the
+package loads images without applying the EXIF orientation, so the picture of
+a photo that the camera stored rotated is rotated as well.</p>
+</section>
 <section id="large-image-processing">
 <h2>Large image processing<a class="headerlink" href="#large-image-processing" title="Link to this heading">¶</a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">predict_large_image</span></code> function is the recommended default for running
@@ -767,6 +819,7 @@ and returns them as a dictionary.</p>
 <li class="toctree-l2"><a class="reference internal" href="#scale-bar-and-unit-conversion">Scale bar and unit conversion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#grain-size-analysis">Grain size analysis</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#saving-results">Saving results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#site-collections-for-maps">Site collections for maps</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#large-image-processing">Large image processing</a></li>
 </ul>
 </li>
