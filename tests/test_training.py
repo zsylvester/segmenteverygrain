@@ -8,8 +8,13 @@ import segmenteverygrain as seg  # noqa: F401  (import before torch; see test_un
 import torch
 from PIL import Image
 
+from shapely.geometry import Point
+
 from segmenteverygrain.training import (
+    UNKNOWN_LABEL,
     GrainPatchDataset,
+    fine_tune_on_areas,
+    finished_area_patches,
     augment_pair,
     create_and_train_model,
     create_train_val_test_data,
@@ -185,6 +190,141 @@ class TestLossDevice(unittest.TestCase):
         y_pred = np.random.rand(1, 3, 1, 3).astype(np.float32)
         loss = weighted_crossentropy(y_true, y_pred)
         self.assertTrue(torch.isfinite(loss))
+
+
+class TestUnknownLabel(unittest.TestCase):
+
+    def setUp(self):
+        torch.manual_seed(0)
+        self.logits = torch.randn(2, 3, 16, 16)
+        self.labels = torch.randint(0, 3, (2, 16, 16))
+
+    def test_unknown_pixels_are_left_out(self):
+        masked = self.labels.clone()
+        masked[:, :, 8:] = UNKNOWN_LABEL
+        loss = weighted_crossentropy(masked, self.logits)
+        expected = weighted_crossentropy(self.labels[:, :, :8], self.logits[:, :, :, :8])
+        self.assertAlmostEqual(loss.item(), expected.item(), places=6)
+
+    def test_unknown_pixels_give_no_gradient(self):
+        logits = self.logits.clone().requires_grad_(True)
+        masked = self.labels.clone()
+        masked[:, :, 8:] = UNKNOWN_LABEL
+        weighted_crossentropy(masked, logits).backward()
+        self.assertEqual(float(logits.grad[:, :, :, 8:].abs().max()), 0.0)
+        self.assertGreater(float(logits.grad[:, :, :, :8].abs().max()), 0.0)
+
+    def test_nothing_known_gives_zero(self):
+        masked = torch.full((2, 16, 16), UNKNOWN_LABEL)
+        self.assertEqual(weighted_crossentropy(masked, self.logits).item(), 0.0)
+
+    def test_fully_labeled_loss_is_unchanged(self):
+        one_hot = torch.nn.functional.one_hot(self.labels, 3).permute(0, 3, 1, 2)
+        self.assertAlmostEqual(
+            weighted_crossentropy(self.labels, self.logits).item(),
+            weighted_crossentropy(one_hot, self.logits).item(),
+            places=6,
+        )
+
+
+def _disk_image(height=320, width=400, n=30, seed=0):
+    """A dark image with bright disks, their polygons and their label mask."""
+    rng = np.random.default_rng(seed)
+    image = np.full((height, width, 3), 40, dtype=np.uint8)
+    yy, xx = np.mgrid[:height, :width]
+    polygons = []
+    for _ in range(n):
+        cx, cy = rng.uniform(20, width - 20), rng.uniform(20, height - 20)
+        r = rng.uniform(8, 16)
+        image[np.hypot(yy - cy, xx - cx) < r] = 200
+        polygons.append(Point(cx, cy).buffer(r))
+    _, mask = seg.create_labeled_image(polygons, image)
+    return image, polygons, mask.astype(np.uint8)
+
+
+class TestFinishedAreas(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.image, cls.polygons, cls.mask = _disk_image()
+
+    def test_patches_are_unknown_outside_the_areas(self):
+        area = (40, 30, 200, 150)
+        images, masks = finished_area_patches(self.image, self.mask, [area])
+        self.assertEqual(images.shape[1:], (256, 256, 3))
+        self.assertEqual(masks.shape[1:], (256, 256))
+        self.assertEqual(len(images), len(masks))
+        self.assertGreater(len(images), 0)
+        # The first patch starts 32 pixels before the area (clipped at 0).
+        self.assertTrue(np.array_equal(images[0], self.image[:256, 8:264]))
+        inside = masks[0][30:150, 32:192]
+        self.assertTrue(np.array_equal(inside, self.mask[30:150, 40:200]))
+        outside = masks[0].copy()
+        outside[30:150, 32:192] = UNKNOWN_LABEL
+        self.assertTrue((outside == UNKNOWN_LABEL).all())
+
+    def test_patch_limit_and_areas_off_the_image(self):
+        images, _ = finished_area_patches(
+            self.image, self.mask, [(0, 0, 400, 320)], limit=3)
+        self.assertEqual(len(images), 3)
+        images, _ = finished_area_patches(
+            self.image, self.mask, [(500, 500, 600, 600)])
+        self.assertEqual(len(images), 0)
+
+    def test_image_too_small(self):
+        with self.assertRaises(ValueError):
+            finished_area_patches(self.image[:200], self.mask[:200], [(0, 0, 50, 50)])
+
+    def test_fine_tune_changes_only_the_decoder(self):
+        torch.manual_seed(0)
+        model = UNet(base_filters=4)
+        before = {k: v.clone() for k, v in model.state_dict().items()}
+        calls = []
+        tuned, summary = fine_tune_on_areas(
+            model, self.image, self.polygons, [(20, 20, 220, 200), (250, 150, 390, 310)],
+            steps=40, batch_size=2, learning_rate=3e-3, device="cpu",
+            progress=lambda step, steps, loss: calls.append((step, steps)),
+        )
+        self.assertEqual(summary["steps"], 40)
+        self.assertEqual(calls[-1], (40, 40))
+        self.assertFalse(summary["stopped_early"])
+        self.assertGreater(summary["grain_pixels"], 0)
+        self.assertGreater(summary["labeled_pixels"], summary["grain_pixels"])
+        self.assertLess(summary["end_loss"], summary["start_loss"])
+        self.assertFalse(tuned.training)
+        # The model passed in is untouched.
+        for key, value in model.state_dict().items():
+            self.assertTrue(torch.equal(value, before[key]), key)
+        changed = set()
+        for key, value in tuned.state_dict().items():
+            if not torch.equal(value, before[key]):
+                changed.add(key)
+        self.assertTrue(changed)
+        for key in changed:
+            self.assertTrue(key.startswith(("up", "dec", "out")), key)
+            self.assertNotIn("running_", key)
+            self.assertNotIn("num_batches_tracked", key)
+        self.assertTrue(all(p.requires_grad for p in tuned.parameters()))
+
+    def test_fine_tune_with_a_mask_and_early_stop(self):
+        model = UNet(base_filters=4)
+        tuned, summary = fine_tune_on_areas(
+            model, self.image, self.mask, [(20, 20, 220, 200)],
+            steps=10, batch_size=2, device="cpu",
+            progress=lambda step, steps, loss: step < 3,
+        )
+        self.assertEqual(summary["steps"], 3)
+        self.assertTrue(summary["stopped_early"])
+
+    def test_fine_tune_refuses_areas_without_grains(self):
+        model = UNet(base_filters=4)
+        with self.assertRaises(ValueError):
+            fine_tune_on_areas(
+                model, self.image, [], [(20, 20, 220, 200)], steps=1, device="cpu")
+        with self.assertRaises(ValueError):
+            fine_tune_on_areas(
+                model, self.image, self.polygons, [(900, 900, 950, 950)],
+                steps=1, device="cpu")
 
 
 if __name__ == "__main__":

@@ -53,6 +53,29 @@ All notable changes to `segmenteverygrain` are documented here.
   color from the same scale. The scale itself is available as the
   `GrainColorScale` class.
 
+- **Learning from finished areas of an image.** `fine_tune_on_areas` teaches
+  a trained U-Net one image from a few rectangles of it in which every grain
+  has been outlined ("finished areas"), as the SegmentEveryGrain apps do.
+  Inside the areas whatever is not a grain is background; the rest of the
+  image is unknown and takes no part in the training. A copy of the model is
+  trained for 150 steps (about ten seconds on an Apple M-series GPU) on
+  augmented patches cut from the areas (`finished_area_patches`); only the
+  decoder is changed and batch normalization keeps its statistics, which
+  limits how much the model forgets. The result is a model for that image
+  and others like it, and can do worse than the starting model on other
+  kinds of images. In `GrainPlot`, the `A` key marks the part of the image
+  in view as a finished area (`Shift+A` removes the last one), and
+  `GrainPlot.learn_from_finished_areas(model)` trains on the marked areas
+  and the grains of the plot (see also `mark_finished_area`,
+  `remove_finished_area`, `clear_finished_areas` and `finished_areas`).
+
+- **Unknown pixels in training masks.** `weighted_crossentropy` leaves out
+  pixels whose label is not a class of the model (by convention 255,
+  `training.UNKNOWN_LABEL`) and averages over the remaining ones, so that
+  partly interpreted images can be used for training. The accuracy reported
+  by `train_model` and the scores of `evaluate_model` leave them out too.
+  The loss of fully labeled masks is unchanged.
+
 ### Changed
 
 - **Prompts on large images use a window of the image.** When a grain is

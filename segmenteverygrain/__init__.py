@@ -32,6 +32,8 @@ from .training import (
     plot_training_history,
     create_and_train_model,
     evaluate_model,
+    finished_area_patches,
+    fine_tune_on_areas,
 )
 
 # Interactive editing tools

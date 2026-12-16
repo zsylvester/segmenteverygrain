@@ -75,6 +75,7 @@ The interactive editing interface (`GrainPlot`) provides the following controls:
 - **m**: Merge selected grains
 - **z**: Undo last created grain
 - **h**: Toggle coverage mask (highlights unsegmented areas in red)
+- **a**: Mark the part of the image in view as a finished area, for teaching the U-Net model the image (**Shift + a** removes the last one)
 - **Esc**: Clear all selections and prompts
 - **Ctrl** (hold): Temporarily hide grain masks
 
@@ -91,6 +92,8 @@ The images below illustrate how a relatively large thin-section image of a sands
 <img src="docs/miocene_sst_large_2.jpeg" width="100%">
 
  If the base Unet model does not work well on a specific type of image, it is a good idea to generate some new training data (a few small images are usually enough) and to fine tune the base model so that it works better on the new image type. This can be done by running the cells in the last section ('Finetuning the base model') of the [Segment_every_grain.ipynb](notebooks/Segment_every_grain.ipynb) notebook.
+
+For a single image, there is a quicker way: correct the segmentation in one or two rectangles of the image, so that every grain in them is outlined, and call `seg.fine_tune_on_areas(model, image, grains, areas)` (or mark the areas in `GrainPlot` with the **a** key and call `plot.learn_from_finished_areas(model)`). It trains a copy of the model for a few seconds on these 'finished areas' only (the rest of the image is treated as unknown), and the image can then be segmented again with the new model. See the [documentation](https://zsylvester.github.io/segmenteverygrain/getting_started.html) for details.
 
 ## Grain extraction and clustering
 

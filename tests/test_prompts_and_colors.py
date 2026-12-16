@@ -286,3 +286,51 @@ def test_plot_without_window_uses_predictor_as_is():
     assert predictor.set_calls == 1
     assert grain.data['centroid-1'] == pytest.approx(400, abs=1)
     matplotlib.pyplot.close(plot.fig)
+
+
+def _press(plot, key):
+    """Press a key with the pointer in the middle of the axes."""
+    x, y = plot.ax.transAxes.transform((0.5, 0.5))
+    plot.onkey(matplotlib.backend_bases.KeyEvent(
+        'key_press_event', plot.canvas, key, x, y))
+
+
+def test_view_is_marked_as_finished_area(plot):
+    # The image is shown at half size: this view is x 200-600, y 100-500
+    plot.ax.set_xlim(99.5, 299.5)
+    plot.ax.set_ylim(249.5, 49.5)
+    plot.canvas.draw()
+    _press(plot, 'a')
+    assert len(plot.finished_areas) == 1
+    assert plot.finished_areas[0] == pytest.approx((200, 100, 600, 500))
+    patch = plot.finished_area_patches[0]
+    assert patch in plot.ax.patches
+    assert patch.get_bbox().bounds == pytest.approx((99.5, 49.5, 200, 200))
+    # A given area is clipped to the image; a tiny one is refused
+    assert plot.mark_finished_area((1500, 1000, 1700, 1300)) == (
+        1500, 1000, 1600, 1200)
+    assert plot.mark_finished_area((10, 10, 40, 400)) is None
+    assert len(plot.finished_areas) == 2
+    _press(plot, 'A')
+    assert len(plot.finished_areas) == 1
+    assert len(plot.finished_area_patches) == 1
+    plot.clear_finished_areas()
+    assert plot.finished_areas == [] and plot.finished_area_patches == []
+    _press(plot, 'A')  # nothing to remove
+
+
+def test_plot_learns_from_finished_areas(plot):
+    import torch
+    from segmenteverygrain.unet import UNet
+
+    torch.manual_seed(0)
+    model = UNet(base_filters=4)
+    with pytest.raises(ValueError):
+        plot.learn_from_finished_areas(model)
+    plot.mark_finished_area((100, 150, 700, 450))
+    tuned, summary = plot.learn_from_finished_areas(
+        model, steps=2, batch_size=2, device='cpu')
+    assert summary['steps'] == 2
+    assert summary['labeled_pixels'] == 600 * 300
+    assert summary['grain_pixels'] > 0
+    assert tuned is not model

@@ -137,6 +137,8 @@ Model Training
 .. autofunction:: segmenteverygrain.plot_training_history
 .. autofunction:: segmenteverygrain.create_and_train_model
 .. autofunction:: segmenteverygrain.evaluate_model
+.. autofunction:: segmenteverygrain.fine_tune_on_areas
+.. autofunction:: segmenteverygrain.finished_area_patches
 .. autofunction:: segmenteverygrain.augment_pair
 
 .. autoclass:: segmenteverygrain.GrainPatchDataset

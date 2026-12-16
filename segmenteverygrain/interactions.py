@@ -693,7 +693,13 @@ class GrainPlot(object):
     - C: Create grain from existing prompts (alternative to auto-create)
     - D/Delete: Delete selected grains
     - Z: Undo last created grain
+    - A: Mark the part of the image in view as a finished area
+    - Shift+A: Remove the last finished area
     - Escape: Clear all selections and prompts
+
+    A finished area is a rectangle in which every grain is outlined; the
+    U-Net model can learn the image from such areas (see
+    ``mark_finished_area`` and ``learn_from_finished_areas``).
 
     Grains can be colored by one of their properties (``color_by``); the
     colors can be changed later with ``set_color_by``. On images larger than
@@ -855,6 +861,11 @@ class GrainPlot(object):
         self.coverage_overlay = None  # imshow artist for the overlay
         self.coverage_visible = False
 
+        # Finished areas: rectangles in which every grain is outlined,
+        # as (xmin, ymin, xmax, ymax) in image pixels, and their outlines
+        self.finished_areas = []
+        self.finished_area_patches = []
+
         # Scale bar (drawn as a line)
         self.px_per_m = px_per_m
         self.scale_m = scale_m
@@ -897,7 +908,8 @@ class GrainPlot(object):
         # Add keyboard shortcuts to the window title
         shortcuts_title = (
             'GrainPlot | Click=Auto-create, Alt+Click=Multi-prompt, Shift+Drag=Scale, '
-            'D=Delete, M=Merge, Z=Undo, H=Coverage, Esc=Clear, Ctrl=Hide'
+            'D=Delete, M=Merge, Z=Undo, H=Coverage, A=Finished area, '
+            'Esc=Clear, Ctrl=Hide'
         )
         self.fig.canvas.manager.set_window_title(shortcuts_title)
         
@@ -1096,6 +1108,7 @@ class GrainPlot(object):
                    + info_patch
                    + self.points
                    + scale_line
+                   + self.finished_area_patches
                    + self.artists)
         for a in artists:
             self.ax.draw_artist(a)
@@ -1225,6 +1238,116 @@ class GrainPlot(object):
         # Update the info box using the new units
         self.update_info(self.info_grain)
         self.update()
+
+    # Finished areas ---------------------------------------------------------
+    def _redraw(self):
+        ''' Redraw the plot after an animated artist was added or removed. '''
+        if not self.blit or self.cids:
+            self.update()
+
+    def mark_finished_area(self, area: tuple = None) -> tuple:
+        '''
+        Mark a rectangle of the image as finished: every grain in it is
+        outlined, so that whatever is not a grain there is background. The
+        U-Net model can learn the image from such areas (see
+        :meth:`learn_from_finished_areas`). The area is drawn as a dashed
+        rectangle and added to ``finished_areas``.
+
+        Parameters
+        ----------
+        area : tuple, optional
+            The rectangle as (xmin, ymin, xmax, ymax) in image pixels. By
+            default, the part of the image that is in view: zoom in on a
+            part of the image, correct the grains there, and press ``a``.
+
+        Returns
+        -------
+        area : tuple or None
+            The area, clipped to the image, as (xmin, ymin, xmax, ymax) in
+            image pixels; None if it is less than 48 pixels across, which is
+            too small to hold a grain and its surroundings.
+        '''
+        if area is None:
+            x0, x1 = sorted(self.ax.get_xlim())
+            y0, y1 = sorted(self.ax.get_ylim())
+            # Axes limits are pixel edges of the displayed image
+            area = (np.array([x0, y0, x1, y1]) + 0.5) / self.scale
+        x0, x1 = sorted((float(area[0]), float(area[2])))
+        y0, y1 = sorted((float(area[1]), float(area[3])))
+        if isinstance(self.image, np.ndarray):
+            height, width = self.image.shape[:2]
+            x0, x1 = max(x0, 0.), min(x1, float(width))
+            y0, y1 = max(y0, 0.), min(y1, float(height))
+            if (x1 - x0) * (y1 - y0) > 0.9 * width * height:
+                logger.warning(
+                    'Nearly the whole image is marked as finished: '
+                    'every grain in it must be outlined.')
+        if x1 - x0 < 48 or y1 - y0 < 48:
+            logger.warning('That area is too small to be a finished area.')
+            return None
+        area = (x0, y0, x1, y1)
+        self.finished_areas.append(area)
+        scale = self.scale
+        patch = mpatches.Rectangle(
+            (x0 * scale - 0.5, y0 * scale - 0.5),
+            (x1 - x0) * scale, (y1 - y0) * scale,
+            fill=False, edgecolor='w', linestyle='--', linewidth=2,
+            animated=self.blit, zorder=900)
+        self.ax.add_patch(patch)
+        self.finished_area_patches.append(patch)
+        logger.info(f'{len(self.finished_areas)} finished area(s).')
+        self._redraw()
+        return area
+
+    def remove_finished_area(self, index: int = -1):
+        '''
+        Remove a finished area (by default, the last one that was marked).
+
+        Parameters
+        ----------
+        index : int, default -1
+            Index of the area in ``finished_areas``.
+        '''
+        if not self.finished_areas:
+            return
+        self.finished_areas.pop(index)
+        self.finished_area_patches.pop(index).remove()
+        self._redraw()
+
+    def clear_finished_areas(self):
+        ''' Remove all finished areas. '''
+        self.finished_areas = []
+        for patch in self.finished_area_patches:
+            patch.remove()
+        self.finished_area_patches = []
+        self._redraw()
+
+    def learn_from_finished_areas(self, model, **kwargs) -> tuple:
+        '''
+        Teach a U-Net model this image from the finished areas and the
+        grains of the plot (see
+        :func:`segmenteverygrain.fine_tune_on_areas`, which takes the
+        keyword arguments). Segment the image again with the model that is
+        returned to apply what it has learned.
+
+        Parameters
+        ----------
+        model : UNet
+            The model to start from; it is left unchanged.
+
+        Returns
+        -------
+        model : UNet
+            A fine-tuned copy of the model.
+        summary : dict
+            Summary of the training.
+        '''
+        if not self.finished_areas:
+            raise ValueError(
+                'No finished areas: mark one with mark_finished_area() '
+                'or the A key.')
+        return segmenteverygrain.fine_tune_on_areas(
+            model, self.image, self.grains, self.finished_areas, **kwargs)
 
     def clear_info(self):
         ''' Clear the grain info box. '''
@@ -1686,6 +1809,8 @@ class GrainPlot(object):
     def onkey(self, event: mpl.backend_bases.KeyEvent):
         '''
         Handle key presses as follows:
+        a: Mark the part of the image in view as a finished area.
+        A (shift+a): Remove the last finished area.
         c: Create a grain from existing prompts (alternative to auto-create).
         d: Delete a selected grain.
         alt (hold): Allow placing multiple prompts before creating grain.
@@ -1711,7 +1836,13 @@ class GrainPlot(object):
             return
         # Handle keypress appropriately
         key = event.key
-        if key == 'c':
+        if key == 'a':
+            self.mark_finished_area()
+            return  # mark_finished_area() redraws
+        elif key in ('A', 'shift+a', 'shift+A'):
+            self.remove_finished_area()
+            return  # remove_finished_area() redraws
+        elif key == 'c':
             self.create_grain()
         elif key == 'd' or key == 'delete':
             self.delete_grains()

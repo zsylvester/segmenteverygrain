@@ -7,22 +7,27 @@ into patches (:func:`patchify_training_data`), loading and augmenting patches
 (:func:`create_train_val_test_data`), the weighted cross-entropy loss
 (:func:`weighted_crossentropy`), the training loop (:func:`train_model`,
 :func:`create_and_train_model`), and evaluation (:func:`evaluate_model`).
+:func:`fine_tune_on_areas` adapts a trained model to one image from a few
+areas of it in which every grain has been outlined.
 
 Conventions
 -----------
 Images are float32 tensors of shape ``(N, 3, H, W)`` with values in ``[0, 1]``.
 Masks are int64 tensors of shape ``(N, H, W)`` holding class indices
 (0 = background, 1 = grain, 2 = grain boundary). The model returns logits of
-shape ``(N, 3, H, W)``.
+shape ``(N, 3, H, W)``. A mask value that is not a class index (by convention
+:data:`UNKNOWN_LABEL`, 255) marks a pixel that nobody has interpreted; such
+pixels are left out of the loss.
 """
 
 from __future__ import annotations
 
+import copy
 import multiprocessing
 import os
 import sys
 from glob import glob
-from typing import Optional, Sequence, Union
+from typing import Callable, Optional, Sequence, Union
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -38,6 +43,9 @@ from .unet import DEFAULT_CLASS_WEIGHTS, UNet, get_device, load_unet
 
 PATCH_SIZE = 256
 CLASS_NAMES = ["background", "grain", "boundary"]
+#: Mask value of a pixel that has not been interpreted (see
+#: :func:`weighted_crossentropy` and :func:`finished_area_patches`).
+UNKNOWN_LABEL = 255
 
 
 # ---------------------------------------------------------------------------
@@ -59,11 +67,17 @@ def weighted_crossentropy(
     boundaries. Label smoothing is applied to the targets to prevent
     overconfident predictions.
 
+    Pixels whose class index is not a class of the model (e.g.,
+    :data:`UNKNOWN_LABEL`) are unknown: they do not contribute to the loss,
+    which is then the mean over the remaining pixels. This is what allows
+    training on images that are only partly interpreted.
+
     Parameters
     ----------
     y_true : tensor
         True labels, either class indices of shape ``(N, H, W)`` or one-hot
-        encoded of shape ``(N, C, H, W)``.
+        encoded of shape ``(N, C, H, W)``. Unknown pixels are only possible
+        with class indices.
     y_pred : tensor
         Predicted logits (pre-softmax) of shape ``(N, C, H, W)``.
     label_smoothing : float
@@ -74,13 +88,18 @@ def weighted_crossentropy(
     Returns
     -------
     loss : tensor
-        Scalar loss (mean over all pixels).
+        Scalar loss (mean over all pixels that have a class; zero if there
+        are none).
     """
     y_pred = torch.as_tensor(y_pred, dtype=torch.float32)
     y_true = torch.as_tensor(y_true, device=y_pred.device)
     num_classes = y_pred.shape[1]
+    known = None
     if y_true.ndim == y_pred.ndim - 1:
-        one_hot = F.one_hot(y_true.long(), num_classes).permute(0, 3, 1, 2).float()
+        y_true = y_true.long()
+        known = (y_true >= 0) & (y_true < num_classes)
+        one_hot = F.one_hot(y_true.clamp(0, num_classes - 1), num_classes)
+        one_hot = one_hot.permute(0, 3, 1, 2).float()
     else:
         one_hot = y_true.float()
     smoothed = one_hot * (1.0 - label_smoothing) + label_smoothing / num_classes
@@ -88,7 +107,10 @@ def weighted_crossentropy(
     unweighted = -(smoothed * log_probs).sum(dim=1)
     weights = torch.as_tensor(class_weights, dtype=torch.float32, device=y_pred.device)
     pixel_weights = (weights.view(1, -1, 1, 1) * one_hot).sum(dim=1)
-    return (pixel_weights * unweighted).mean()
+    if known is None or bool(known.all()):
+        return (pixel_weights * unweighted).mean()
+    known = known.float()
+    return (pixel_weights * unweighted * known).sum() / known.sum().clamp(min=1.0)
 
 
 # ---------------------------------------------------------------------------
@@ -386,7 +408,7 @@ def _run_epoch(model, loader, device, optimizer=None, desc=""):
                 optimizer.zero_grad(set_to_none=True)
                 loss.backward()
                 optimizer.step()
-            n_pixels = masks.numel()
+            n_pixels = int(((masks >= 0) & (masks < logits.shape[1])).sum().item())
             total_loss += loss.item() * n_pixels
             total_correct += (logits.argmax(dim=1) == masks).sum().item()
             total_pixels += n_pixels
@@ -586,6 +608,8 @@ def evaluate_model(
         n_batches += 1
         pred_classes = logits.argmax(dim=1).cpu().numpy().ravel()
         true_classes = masks.cpu().numpy().ravel()
+        known = (true_classes >= 0) & (true_classes < num_classes)
+        pred_classes, true_classes = pred_classes[known], true_classes[known]
         confusion += np.bincount(
             true_classes * num_classes + pred_classes, minlength=num_classes**2
         ).reshape(num_classes, num_classes)
@@ -615,3 +639,270 @@ def evaluate_model(
         "mean_iou": mean_iou,
         "per_class_iou": per_class_iou,
     }
+
+
+# ---------------------------------------------------------------------------
+# Learning from finished areas of an image
+# ---------------------------------------------------------------------------
+
+#: Parts of the U-Net that :func:`fine_tune_on_areas` changes (the decoder).
+DECODER_PREFIXES = ("up", "dec", "out")
+
+
+def _clip_areas(
+    areas: Sequence[Sequence[float]], width: int, height: int
+) -> list[tuple[int, int, int, int]]:
+    """Areas as integer ``(left, top, right, bottom)``, clipped to the image."""
+    areas = np.asarray(areas, dtype=float)
+    if areas.size == 0:
+        return []
+    if areas.ndim == 1:
+        areas = areas[None, :]
+    if areas.ndim != 2 or areas.shape[1] != 4:
+        raise ValueError("areas must be (xmin, ymin, xmax, ymax) rectangles.")
+    clipped = []
+    for x0, y0, x1, y1 in areas:
+        left = max(int(np.floor(min(x0, x1))), 0)
+        top = max(int(np.floor(min(y0, y1))), 0)
+        right = min(int(np.ceil(max(x0, x1))), width)
+        bottom = min(int(np.ceil(max(y0, y1))), height)
+        if right - left >= 1 and bottom - top >= 1:
+            clipped.append((left, top, right, bottom))
+    return clipped
+
+
+def finished_area_patches(
+    image: np.ndarray,
+    mask: np.ndarray,
+    areas: Sequence[Sequence[float]],
+    patch_size: int = PATCH_SIZE,
+    limit: int = 200,
+) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Cut training patches from the finished areas of a partly interpreted image.
+
+    A finished area is a rectangle in which every grain has been outlined, so
+    that whatever is not a grain there is background. Outside the areas
+    nothing is known, and the masks of the patches carry
+    :data:`UNKNOWN_LABEL` there. The patches overlap by more than half
+    (stride 96 pixels for 256-pixel patches) and reach 32 pixels beyond each
+    area, so that the edges of an area are also seen away from the edge of a
+    patch.
+
+    Parameters
+    ----------
+    image : numpy.ndarray
+        RGB image of shape ``(H, W, 3)``, uint8.
+    mask : numpy.ndarray
+        Labels of the whole image, shape ``(H, W)``: 0 background, 1 grain,
+        2 grain boundary (see :func:`segmenteverygrain.create_labeled_image`).
+        Only the labels inside the areas are used.
+    areas : sequence of (xmin, ymin, xmax, ymax)
+        The finished areas, in pixels.
+    patch_size : int
+        Side of the patches. Defaults to 256.
+    limit : int
+        Largest number of patches; if the areas give more, they are thinned
+        evenly, so that every area keeps its share.
+
+    Returns
+    -------
+    images : numpy.ndarray
+        Patches of shape ``(n, patch_size, patch_size, 3)``, uint8.
+    masks : numpy.ndarray
+        Their labels, shape ``(n, patch_size, patch_size)``, uint8, with
+        :data:`UNKNOWN_LABEL` outside the areas.
+    """
+    image = np.asarray(image)
+    mask = np.asarray(mask)
+    height, width = mask.shape[:2]
+    if image.shape[:2] != (height, width):
+        raise ValueError("image and mask must have the same height and width.")
+    if height < patch_size or width < patch_size:
+        raise ValueError(
+            f"The image must be at least {patch_size} pixels in each direction."
+        )
+    rects = _clip_areas(areas, width, height)
+    labels = np.full((height, width), UNKNOWN_LABEL, dtype=np.uint8)
+    for left, top, right, bottom in rects:
+        labels[top:bottom, left:right] = np.minimum(mask[top:bottom, left:right], 2)
+
+    margin = patch_size // 8
+    step = 3 * patch_size // 8
+
+    def origins(low: int, high: int, extent: int) -> list[int]:
+        last = extent - patch_size
+        first = min(max(low - margin, 0), last)
+        end = min(max(high + margin - patch_size, first), last)
+        return list(range(first, end, step)) + [end]
+
+    corners: list[tuple[int, int]] = []
+    seen = set()
+    for left, top, right, bottom in rects:
+        for y in origins(top, bottom, height):
+            for x in origins(left, right, width):
+                if (x, y) not in seen:
+                    seen.add((x, y))
+                    corners.append((x, y))
+    if len(corners) > limit:
+        corners = [corners[i * len(corners) // limit] for i in range(limit)]
+    images = np.zeros((len(corners), patch_size, patch_size, 3), dtype=np.uint8)
+    masks = np.zeros((len(corners), patch_size, patch_size), dtype=np.uint8)
+    for i, (x, y) in enumerate(corners):
+        images[i] = image[y:y + patch_size, x:x + patch_size, :3]
+        masks[i] = labels[y:y + patch_size, x:x + patch_size]
+    return images, masks
+
+
+def fine_tune_on_areas(
+    model: UNet,
+    image: np.ndarray,
+    grains: Union[Sequence, np.ndarray],
+    areas: Sequence[Sequence[float]],
+    steps: int = 150,
+    batch_size: int = 8,
+    learning_rate: float = 3e-4,
+    patch_limit: int = 200,
+    seed: Optional[int] = 42,
+    device: Optional[Union[str, torch.device]] = None,
+    progress: Optional[Callable[[int, int, float], Optional[bool]]] = None,
+) -> tuple[UNet, dict]:
+    """
+    Teach a trained U-Net one image from a few finished areas of it.
+
+    When the model misses or merges many grains of an image, it is enough to
+    correct the segmentation in one or more rectangles ("finished areas", in
+    which every grain is outlined), train for a few seconds on these, and
+    segment the image again. Pixels outside the areas take no part in the
+    training (see :func:`finished_area_patches`).
+
+    Only the decoder of the network is changed, and batch normalization keeps
+    the statistics it has: with so little to learn from, this is what stops
+    the model from forgetting what it knew. The result is a model for this
+    image and others like it, not a replacement for the general model.
+
+    Parameters
+    ----------
+    model : UNet
+        The model to start from. It is left unchanged; a fine-tuned copy is
+        returned.
+    image : numpy.ndarray
+        RGB image of shape ``(H, W, 3)``, uint8, at least 256 pixels in each
+        direction.
+    grains : sequence of polygons or numpy.ndarray
+        The grains of the image, as shapely polygons or
+        :class:`~segmenteverygrain.Grain` objects (grains outside the areas
+        are ignored), or a ready-made label mask of shape ``(H, W)`` with 0
+        for background, 1 for grains and 2 for grain boundaries.
+    areas : sequence of (xmin, ymin, xmax, ymax)
+        The finished areas, in pixels. Two areas in different parts of the
+        image are more reliable than one.
+    steps : int
+        Number of training steps. Most of the gain comes in the first
+        hundred steps. Defaults to 150.
+    batch_size : int
+        Patches per step. Defaults to 8.
+    learning_rate : float
+        Adam learning rate. Defaults to 3e-4.
+    patch_limit : int
+        Largest number of patches cut from the areas. Defaults to 200.
+    seed : int, optional
+        Seed for the choice and the augmentation of the patches.
+    device : str or torch.device, optional
+        Device to train on; auto-detected (CUDA, MPS, CPU) when None.
+    progress : callable, optional
+        Called after each step with the step, the number of steps and the
+        loss; return False to stop and keep what has been learned so far.
+
+    Returns
+    -------
+    model : UNet
+        The fine-tuned copy of the model, in evaluation mode.
+    summary : dict
+        ``"steps"``, ``"patches"``, ``"labeled_pixels"`` and
+        ``"grain_pixels"`` (pixels inside the areas, and those of them that
+        belong to grains or their boundaries), ``"start_loss"`` and
+        ``"end_loss"`` (the loss averaged over the first and the last ten
+        steps), ``"losses"`` (the loss of every step) and
+        ``"stopped_early"``.
+    """
+    image = np.asarray(image)
+    if image.ndim != 3 or image.shape[2] < 3:
+        raise ValueError("image must be an RGB array of shape (H, W, 3).")
+    height, width = image.shape[:2]
+    if isinstance(grains, np.ndarray) and grains.ndim >= 2:
+        mask = grains[..., 0] if grains.ndim == 3 else grains
+        if mask.shape != (height, width):
+            raise ValueError("The label mask must have the size of the image.")
+    else:
+        from .segmenteverygrain import create_labeled_image
+
+        polygons = [getattr(grain, "polygon", grain) for grain in grains]
+        _, mask = create_labeled_image(polygons, image[:, :, :3])
+    mask = np.asarray(mask).astype(np.uint8)
+
+    patches, patch_masks = finished_area_patches(
+        image, mask, areas, limit=patch_limit
+    )
+    known = np.zeros((height, width), dtype=bool)
+    for left, top, right, bottom in _clip_areas(areas, width, height):
+        known[top:bottom, left:right] = True
+    labeled_pixels = int(known.sum())
+    grain_pixels = int((known & (mask > 0)).sum())
+    if len(patches) == 0 or labeled_pixels == 0:
+        raise ValueError("No finished area lies on the image.")
+    if grain_pixels == 0:
+        raise ValueError(
+            "The finished areas hold no grains; "
+            "mark areas in which the grains are outlined."
+        )
+
+    device = get_device(device)
+    tuned = copy.deepcopy(model).to(device)
+    trainable = []
+    for name, parameter in tuned.named_parameters():
+        parameter.requires_grad_(name.startswith(DECODER_PREFIXES))
+        if parameter.requires_grad:
+            trainable.append(parameter)
+    # Batch normalization uses its running statistics and leaves them alone.
+    tuned.eval()
+    optimizer = torch.optim.Adam(trainable, lr=learning_rate)
+    rng = np.random.default_rng(seed)
+    steps = max(int(steps), 1)
+    losses: list[float] = []
+    stopped_early = False
+    for step in range(1, steps + 1):
+        batch_images, batch_masks = [], []
+        for index in rng.integers(0, len(patches), size=batch_size):
+            patch, patch_mask = augment_pair(
+                patches[index].astype(np.float32) / 255.0, patch_masks[index], rng
+            )
+            batch_images.append(patch)
+            batch_masks.append(patch_mask)
+        # Contiguous in memory: a batch that is not fails in the backward
+        # pass of batch normalization on Apple GPUs (MPS).
+        images_t = torch.from_numpy(
+            np.ascontiguousarray(np.stack(batch_images).transpose(0, 3, 1, 2))
+        ).to(device)
+        masks_t = torch.from_numpy(np.stack(batch_masks).astype(np.int64)).to(device)
+        loss = weighted_crossentropy(masks_t, tuned(images_t))
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        optimizer.step()
+        losses.append(float(loss.item()))
+        if progress is not None and progress(step, steps, losses[-1]) is False:
+            stopped_early = step < steps
+            break
+    for parameter in tuned.parameters():
+        parameter.requires_grad_(True)
+    summary = {
+        "steps": len(losses),
+        "patches": len(patches),
+        "labeled_pixels": labeled_pixels,
+        "grain_pixels": grain_pixels,
+        "start_loss": float(np.mean(losses[:10])),
+        "end_loss": float(np.mean(losses[-10:])),
+        "losses": losses,
+        "stopped_early": stopped_early,
+    }
+    return tuned, summary
