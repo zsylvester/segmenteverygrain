@@ -62,6 +62,15 @@ from .grain_shape import (
     plot_rose_diagram,
 )
 
+# Site collections (photos with their location and grain sizes, for maps)
+from .sites import (
+    read_photo_location,
+    site_thumbnail,
+    add_site,
+    read_sites,
+    remove_site,
+)
+
 # Grain extraction utilities
 from .grain_utils import (
     extract_grain_image,

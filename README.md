@@ -99,6 +99,10 @@ The images below illustrate how a relatively large thin-section image of a sands
 
 For a single image, there is a quicker way: correct the segmentation in one or two rectangles of the image, so that every grain in them is outlined, and call `seg.fine_tune_on_areas(model, image, grains, areas)` (or mark the areas in `GrainPlot` with the **a** key and call `plot.learn_from_finished_areas(model)`). It trains a copy of the model for a few seconds on these 'finished areas' only (the rest of the image is treated as unknown), and the image can then be segmented again with the new model. See the [documentation](https://zsylvester.github.io/segmenteverygrain/getting_started.html) for details.
 
+## Site collections
+
+Photos taken at different places can be gathered in a site collection, for showing on a map: `seg.add_site(folder, grains, image_file)` reads the location of the photo from its EXIF metadata and adds a point to `sites.geojson` (for QGIS and other GIS software) and `sites.kmz` (for Google Earth), with the number of grains, the D16, D50 and D84 of the axis lengths and the directions of the major axes, and with a picture of the photo and its grains. The files have the layout of the site collections of the apps, so the same folder can be used from the apps and from Python.
+
 ## Grain extraction and clustering
 
 The `grain_utils` module provides tools for extracting individual grain images and clustering them for classification tasks:

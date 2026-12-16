@@ -69,6 +69,21 @@ All notable changes to `segmenteverygrain` are documented here.
   and the grains of the plot (see also `mark_finished_area`,
   `remove_finished_area`, `clear_finished_areas` and `finished_areas`).
 
+- **Site collections.** The new `sites` module gathers segmented photos in
+  a folder for showing on a map, in the layout of the site collections of
+  the SegmentEveryGrain apps. `add_site` adds a photo: a point in
+  `sites.geojson` (WGS 84) with the number of grains, the D16, D50 and D84
+  of the minor and major axes (by number of grains and weighted by area),
+  and the mean direction, alignment and Rayleigh test of the major axes; a
+  picture of the photo with its grains in `thumbnails/`; and `sites.kmz`
+  for Google Earth, written again from the GeoJSON file after every change.
+  The location and the time of the photo are read from its EXIF metadata
+  (`read_photo_location`) or given by hand. `read_sites` returns the
+  collection as a dataframe and `remove_site` removes a site. Sizes are in
+  millimeters when a scale is given and in pixels otherwise. Percentiles
+  are interpolated (`weighted_percentile`) and can differ slightly from
+  those of the apps, which do not interpolate.
+
 - **Unknown pixels in training masks.** `weighted_crossentropy` leaves out
   pixels whose label is not a class of the model (by convention 255,
   `training.UNKNOWN_LABEL`) and averages over the remaining ones, so that

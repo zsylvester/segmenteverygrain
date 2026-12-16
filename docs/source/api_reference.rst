@@ -53,6 +53,16 @@ Grain Shape and Orientation (grain_shape module)
 .. autofunction:: segmenteverygrain.plot_rose_diagram
 
 
+Site Collections (sites module)
+-------------------------------
+
+.. autofunction:: segmenteverygrain.add_site
+.. autofunction:: segmenteverygrain.read_sites
+.. autofunction:: segmenteverygrain.remove_site
+.. autofunction:: segmenteverygrain.read_photo_location
+.. autofunction:: segmenteverygrain.site_thumbnail
+
+
 Grain Extraction and Clustering (grain_utils module)
 ----------------------------------------------------
 
