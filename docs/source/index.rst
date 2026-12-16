@@ -1,5 +1,6 @@
-.. image:: _static/images/gravel_example_mask.png
-   :alt: grains detected in an image
+.. image:: _static/images/app_icon.png
+   :alt: Segment Every Grain app icon
+   :width: 200px
    :align: left
 
 segmenteverygrain
@@ -23,6 +24,18 @@ added to a dataset of grain images. These images then can be used to improve the
 The package includes an ``interactions`` module with the ``GrainPlot`` class for interactive editing of grain segmentations,
 and a ``grain_utils`` module for extracting individual grain images, feature extraction using pre-trained CNNs, and clustering
 grains for classification tasks.
+
+iPhone, iPad and Mac apps
+-------------------------
+
+For those who do not use Python, the same workflow is available as a free native app, *Segment Every Grain*,
+for `iPhone and iPad <https://apps.apple.com/us/app/segment-every-grain/id6843790072>`_ (App Store) and for
+`Mac <https://apps.apple.com/us/app/segment-every-grain/id6843790072?platform=mac>`_ (Mac App Store).
+The apps find the grains in a photo with the same U-Net model and with SAM 2.1, let the result be corrected by hand, and report
+the grain size distribution and the shape and orientation of the grains. Both models run on the device, so the apps can be used
+in the field without a network connection. Grain outlines are saved in the GeoJSON format of this package, so that a segmentation
+started in an app can be continued in Python, and the other way around. The
+`user guide <https://zsylvester.github.io/segment-every-grain/>`_ explains how to use the apps.
 
 Contents
 --------

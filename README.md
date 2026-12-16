@@ -1,6 +1,6 @@
 # segmenteverygrain
 
-<img src="docs/source/_static/images/gravel_example_mask.png" width="600">
+<img src="docs/source/_static/images/app_icon.png" width="200" alt="Segment Every Grain app icon">
 
 [![Tests](https://github.com/zsylvester/segmenteverygrain/actions/workflows/ci.yaml/badge.svg)](https://github.com/zsylvester/segmenteverygrain/actions/workflows/ci.yaml)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
@@ -12,6 +12,10 @@
 'segmenteverygrain' is a Python package that aims to detect grains (or grain-like objects) in images. The goal is to develop an ML model that does a reasonably good job at detecting most of the grains in a photo, so that it will be useful for determining grain size and grain shape, a common task in geomorphology and sedimentary geology. 'segmenteverygrain' relies on [SAM 2.1](https://github.com/facebookresearch/sam2) (Segment Anything Model 2.1), developed by Meta, for getting high-quality outlines of the grains. However, SAM requires prompts for every object detected and, when used in 'everything' mode, it tends to be slow and results in many overlapping masks and non-grain (background) objects. To deal with these issues, 'segmenteverygrain' relies on a Unet-style, patch-based convolutional neural network to create a first-pass segmentation which is then used to generate prompts for the SAM-based segmentation. Some of the grains will be missed with this approach, but the segmentations that are created tend to be of high quality.
 
 'segmenteverygrain' also includes a set of functions that make it possible to clean up the segmentation results: delete and merge objects by clicking on them, and adding grains that were not segmented automatically. The QC-d masks can be saved and added to a dataset of grain images. These images then can be used to improve the Unet model. Many of the images used in the dataset are from the [sedinet](https://github.com/DigitalGrainSize/SediNet) project.
+
+## iPhone, iPad and Mac apps
+
+For those who do not use Python, the same workflow is available as a free native app, *Segment Every Grain*, for [iPhone and iPad](https://apps.apple.com/us/app/segment-every-grain/id6843790072) (App Store) and for [Mac](https://apps.apple.com/us/app/segment-every-grain/id6843790072?platform=mac) (Mac App Store). The apps find the grains in a photo with the same U-Net model and with SAM 2.1, let the result be corrected by hand, and report the grain size distribution and the shape and orientation of the grains. Both models run on the device, so the apps can be used in the field without a network connection. Grain outlines are saved in the GeoJSON format of this package, so that a segmentation started in an app can be continued in Python, and the other way around. The [user guide](https://zsylvester.github.io/segment-every-grain/) explains how to use the apps.
 
 
 ## Requirements
