@@ -62,7 +62,12 @@
 - C: Create grain from existing prompts (alternative to auto-create)
 - D/Delete: Delete selected grains
 - Z: Undo last created grain
+- A: Mark the part of the image in view as a finished area
+- Shift+A: Remove the last finished area
 - Escape: Clear all selections and prompts</p>
+<p>A finished area is a rectangle in which every grain is outlined; the
+U-Net model can learn the image from such areas (see
+<code class="docutils literal notranslate"><span class="pre">mark_finished_area</span></code> and <code class="docutils literal notranslate"><span class="pre">learn_from_finished_areas</span></code>).</p>
 <p>Grains can be colored by one of their properties (<code class="docutils literal notranslate"><span class="pre">color_by</span></code>); the
 colors can be changed later with <code class="docutils literal notranslate"><span class="pre">set_color_by</span></code>. On images larger than
 <code class="docutils literal notranslate"><span class="pre">prompt_window</span></code> pixels, new grains are outlined by giving SAM a window
@@ -83,6 +88,12 @@ of the image around the click instead of the whole image.</p>
 <dt class="sig sig-object py" id="segmenteverygrain.GrainPlot.clear_box">
 <span class="sig-name descname"><span class="pre">clear_box</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.GrainPlot.clear_box" title="Link to this definition">¶</a></dt>
 <dd><p>Alias for self.box_selector.clear().</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainPlot.clear_finished_areas">
+<span class="sig-name descname"><span class="pre">clear_finished_areas</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.GrainPlot.clear_finished_areas" title="Link to this definition">¶</a></dt>
+<dd><p>Remove all finished areas.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -187,6 +198,53 @@ state without needing to write to disk first.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainPlot.learn_from_finished_areas">
+<span class="sig-name descname"><span class="pre">learn_from_finished_areas</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span></span></span><a class="headerlink" href="#segmenteverygrain.GrainPlot.learn_from_finished_areas" title="Link to this definition">¶</a></dt>
+<dd><p>Teach a U-Net model this image from the finished areas and the
+grains of the plot (see
+<a class="reference internal" href="#segmenteverygrain.fine_tune_on_areas" title="segmenteverygrain.fine_tune_on_areas"><code class="xref py py-func docutils literal notranslate"><span class="pre">segmenteverygrain.fine_tune_on_areas()</span></code></a>, which takes the
+keyword arguments). Segment the image again with the model that is
+returned to apply what it has learned.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>model</strong> (<a class="reference internal" href="#segmenteverygrain.UNet" title="segmenteverygrain.UNet"><em>UNet</em></a>) – The model to start from; it is left unchanged.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>model</strong> (<em>UNet</em>) – A fine-tuned copy of the model.</p></li>
+<li><p><strong>summary</strong> (<em>dict</em>) – Summary of the training.</p></li>
+</ul>
+</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainPlot.mark_finished_area">
+<span class="sig-name descname"><span class="pre">mark_finished_area</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">area</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span></span></span><a class="headerlink" href="#segmenteverygrain.GrainPlot.mark_finished_area" title="Link to this definition">¶</a></dt>
+<dd><p>Mark a rectangle of the image as finished: every grain in it is
+outlined, so that whatever is not a grain there is background. The
+U-Net model can learn the image from such areas (see
+<a class="reference internal" href="#segmenteverygrain.GrainPlot.learn_from_finished_areas" title="segmenteverygrain.GrainPlot.learn_from_finished_areas"><code class="xref py py-meth docutils literal notranslate"><span class="pre">learn_from_finished_areas()</span></code></a>). The area is drawn as a dashed
+rectangle and added to <code class="docutils literal notranslate"><span class="pre">finished_areas</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>area</strong> (<em>tuple</em><em>, </em><em>optional</em>) – The rectangle as (xmin, ymin, xmax, ymax) in image pixels. By
+default, the part of the image that is in view: zoom in on a
+part of the image, correct the grains there, and press <code class="docutils literal notranslate"><span class="pre">a</span></code>.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>area</strong> – The area, clipped to the image, as (xmin, ymin, xmax, ymax) in
+image pixels; None if it is less than 48 pixels across, which is
+too small to hold a grain and its surroundings.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="segmenteverygrain.GrainPlot.merge_grains">
 <span class="sig-name descname"><span class="pre">merge_grains</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#segmenteverygrain.Grain" title="segmenteverygrain.interactions.Grain"><span class="pre">Grain</span></a></span></span><a class="headerlink" href="#segmenteverygrain.GrainPlot.merge_grains" title="Link to this definition">¶</a></dt>
 <dd><p>Attempt to merge all selected grains.</p>
@@ -241,6 +299,8 @@ Displays info about any grain indicated with middle-click or Shift+left-click.</
 <dt class="sig sig-object py" id="segmenteverygrain.GrainPlot.onkey">
 <span class="sig-name descname"><span class="pre">onkey</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">event</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">KeyEvent</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.GrainPlot.onkey" title="Link to this definition">¶</a></dt>
 <dd><p>Handle key presses as follows:
+a: Mark the part of the image in view as a finished area.
+A (shift+a): Remove the last finished area.
 c: Create a grain from existing prompts (alternative to auto-create).
 d: Delete a selected grain.
 alt (hold): Allow placing multiple prompts before creating grain.
@@ -291,6 +351,17 @@ Right-click: Ignored (passes through to onclick for background prompts).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>event</strong> (<em>PickEvent</em>) – Event details</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="segmenteverygrain.GrainPlot.remove_finished_area">
+<span class="sig-name descname"><span class="pre">remove_finished_area</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">index</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">-1</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#segmenteverygrain.GrainPlot.remove_finished_area" title="Link to this definition">¶</a></dt>
+<dd><p>Remove a finished area (by default, the last one that was marked).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>index</strong> (<em>int</em><em>, </em><em>default -1</em>) – Index of the area in <code class="docutils literal notranslate"><span class="pre">finished_areas</span></code>.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -2559,18 +2630,24 @@ CUDA is used if available, then Apple-Silicon MPS, otherwise CPU.</p>
 the default weights (0.6, 1.0, 5.0) emphasize grains and especially grain
 boundaries. Label smoothing is applied to the targets to prevent
 overconfident predictions.</p>
+<p>Pixels whose class index is not a class of the model (e.g.,
+<code class="xref py py-data docutils literal notranslate"><span class="pre">UNKNOWN_LABEL</span></code>) are unknown: they do not contribute to the loss,
+which is then the mean over the remaining pixels. This is what allows
+training on images that are only partly interpreted.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>y_true</strong> (<em>tensor</em>) – True labels, either class indices of shape <code class="docutils literal notranslate"><span class="pre">(N,</span> <span class="pre">H,</span> <span class="pre">W)</span></code> or one-hot
-encoded of shape <code class="docutils literal notranslate"><span class="pre">(N,</span> <span class="pre">C,</span> <span class="pre">H,</span> <span class="pre">W)</span></code>.</p></li>
+encoded of shape <code class="docutils literal notranslate"><span class="pre">(N,</span> <span class="pre">C,</span> <span class="pre">H,</span> <span class="pre">W)</span></code>. Unknown pixels are only possible
+with class indices.</p></li>
 <li><p><strong>y_pred</strong> (<em>tensor</em>) – Predicted logits (pre-softmax) of shape <code class="docutils literal notranslate"><span class="pre">(N,</span> <span class="pre">C,</span> <span class="pre">H,</span> <span class="pre">W)</span></code>.</p></li>
 <li><p><strong>label_smoothing</strong> (<em>float</em>) – Label smoothing factor. 0.0 means no smoothing.</p></li>
 <li><p><strong>class_weights</strong> (<em>sequence</em><em> of </em><em>float</em>) – One weight per class.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>loss</strong> – Scalar loss (mean over all pixels).</p>
+<dd class="field-even"><p><strong>loss</strong> – Scalar loss (mean over all pixels that have a class; zero if there
+are none).</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>tensor</p>
@@ -2732,6 +2809,93 @@ and <code class="docutils literal notranslate"><span class="pre">&quot;per_class
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="segmenteverygrain.fine_tune_on_areas">
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">fine_tune_on_areas</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#segmenteverygrain.UNet" title="segmenteverygrain.unet.UNet"><span class="pre">UNet</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">image</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grains</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">areas</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">steps</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">150</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">learning_rate</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0003</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">patch_limit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">200</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">42</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">device</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">torch.device</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">progress</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Callable</span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">bool</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#segmenteverygrain.UNet" title="segmenteverygrain.unet.UNet"><span class="pre">UNet</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#segmenteverygrain.fine_tune_on_areas" title="Link to this definition">¶</a></dt>
+<dd><p>Teach a trained U-Net one image from a few finished areas of it.</p>
+<p>When the model misses or merges many grains of an image, it is enough to
+correct the segmentation in one or more rectangles (“finished areas”, in
+which every grain is outlined), train for a few seconds on these, and
+segment the image again. Pixels outside the areas take no part in the
+training (see <a class="reference internal" href="#segmenteverygrain.finished_area_patches" title="segmenteverygrain.finished_area_patches"><code class="xref py py-func docutils literal notranslate"><span class="pre">finished_area_patches()</span></code></a>).</p>
+<p>Only the decoder of the network is changed, and batch normalization keeps
+the statistics it has: with so little to learn from, this is what stops
+the model from forgetting what it knew. The result is a model for this
+image and others like it, not a replacement for the general model.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> (<a class="reference internal" href="#segmenteverygrain.UNet" title="segmenteverygrain.UNet"><em>UNet</em></a>) – The model to start from. It is left unchanged; a fine-tuned copy is
+returned.</p></li>
+<li><p><strong>image</strong> (<em>numpy.ndarray</em>) – RGB image of shape <code class="docutils literal notranslate"><span class="pre">(H,</span> <span class="pre">W,</span> <span class="pre">3)</span></code>, uint8, at least 256 pixels in each
+direction.</p></li>
+<li><p><strong>grains</strong> (<em>sequence</em><em> of </em><em>polygons</em><em> or </em><em>numpy.ndarray</em>) – The grains of the image, as shapely polygons or
+<a class="reference internal" href="#segmenteverygrain.Grain" title="segmenteverygrain.Grain"><code class="xref py py-class docutils literal notranslate"><span class="pre">Grain</span></code></a> objects (grains outside the areas
+are ignored), or a ready-made label mask of shape <code class="docutils literal notranslate"><span class="pre">(H,</span> <span class="pre">W)</span></code> with 0
+for background, 1 for grains and 2 for grain boundaries.</p></li>
+<li><p><strong>areas</strong> (<em>sequence</em><em> of </em><em>(</em><em>xmin</em><em>, </em><em>ymin</em><em>, </em><em>xmax</em><em>, </em><em>ymax</em><em>)</em>) – The finished areas, in pixels. Two areas in different parts of the
+image are more reliable than one.</p></li>
+<li><p><strong>steps</strong> (<em>int</em>) – Number of training steps. Most of the gain comes in the first
+hundred steps. Defaults to 150.</p></li>
+<li><p><strong>batch_size</strong> (<em>int</em>) – Patches per step. Defaults to 8.</p></li>
+<li><p><strong>learning_rate</strong> (<em>float</em>) – Adam learning rate. Defaults to 3e-4.</p></li>
+<li><p><strong>patch_limit</strong> (<em>int</em>) – Largest number of patches cut from the areas. Defaults to 200.</p></li>
+<li><p><strong>seed</strong> (<em>int</em><em>, </em><em>optional</em>) – Seed for the choice and the augmentation of the patches.</p></li>
+<li><p><strong>device</strong> (<em>str</em><em> or </em><em>torch.device</em><em>, </em><em>optional</em>) – Device to train on; auto-detected (CUDA, MPS, CPU) when None.</p></li>
+<li><p><strong>progress</strong> (<em>callable</em><em>, </em><em>optional</em>) – Called after each step with the step, the number of steps and the
+loss; return False to stop and keep what has been learned so far.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>model</strong> (<em>UNet</em>) – The fine-tuned copy of the model, in evaluation mode.</p></li>
+<li><p><strong>summary</strong> (<em>dict</em>) – <code class="docutils literal notranslate"><span class="pre">&quot;steps&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;patches&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;labeled_pixels&quot;</span></code> and
+<code class="docutils literal notranslate"><span class="pre">&quot;grain_pixels&quot;</span></code> (pixels inside the areas, and those of them that
+belong to grains or their boundaries), <code class="docutils literal notranslate"><span class="pre">&quot;start_loss&quot;</span></code> and
+<code class="docutils literal notranslate"><span class="pre">&quot;end_loss&quot;</span></code> (the loss averaged over the first and the last ten
+steps), <code class="docutils literal notranslate"><span class="pre">&quot;losses&quot;</span></code> (the loss of every step) and
+<code class="docutils literal notranslate"><span class="pre">&quot;stopped_early&quot;</span></code>.</p></li>
+</ul>
+</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="segmenteverygrain.finished_area_patches">
+<span class="sig-prename descclassname"><span class="pre">segmenteverygrain.</span></span><span class="sig-name descname"><span class="pre">finished_area_patches</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">image</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">areas</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">patch_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">256</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">200</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">ndarray</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#segmenteverygrain.finished_area_patches" title="Link to this definition">¶</a></dt>
+<dd><p>Cut training patches from the finished areas of a partly interpreted image.</p>
+<p>A finished area is a rectangle in which every grain has been outlined, so
+that whatever is not a grain there is background. Outside the areas
+nothing is known, and the masks of the patches carry
+<code class="xref py py-data docutils literal notranslate"><span class="pre">UNKNOWN_LABEL</span></code> there. The patches overlap by more than half
+(stride 96 pixels for 256-pixel patches) and reach 32 pixels beyond each
+area, so that the edges of an area are also seen away from the edge of a
+patch.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>image</strong> (<em>numpy.ndarray</em>) – RGB image of shape <code class="docutils literal notranslate"><span class="pre">(H,</span> <span class="pre">W,</span> <span class="pre">3)</span></code>, uint8.</p></li>
+<li><p><strong>mask</strong> (<em>numpy.ndarray</em>) – Labels of the whole image, shape <code class="docutils literal notranslate"><span class="pre">(H,</span> <span class="pre">W)</span></code>: 0 background, 1 grain,
+2 grain boundary (see <a class="reference internal" href="#segmenteverygrain.create_labeled_image" title="segmenteverygrain.create_labeled_image"><code class="xref py py-func docutils literal notranslate"><span class="pre">segmenteverygrain.create_labeled_image()</span></code></a>).
+Only the labels inside the areas are used.</p></li>
+<li><p><strong>areas</strong> (<em>sequence</em><em> of </em><em>(</em><em>xmin</em><em>, </em><em>ymin</em><em>, </em><em>xmax</em><em>, </em><em>ymax</em><em>)</em>) – The finished areas, in pixels.</p></li>
+<li><p><strong>patch_size</strong> (<em>int</em>) – Side of the patches. Defaults to 256.</p></li>
+<li><p><strong>limit</strong> (<em>int</em>) – Largest number of patches; if the areas give more, they are thinned
+evenly, so that every area keeps its share.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>images</strong> (<em>numpy.ndarray</em>) – Patches of shape <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">patch_size,</span> <span class="pre">patch_size,</span> <span class="pre">3)</span></code>, uint8.</p></li>
+<li><p><strong>masks</strong> (<em>numpy.ndarray</em>) – Their labels, shape <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">patch_size,</span> <span class="pre">patch_size)</span></code>, uint8, with
+<code class="xref py py-data docutils literal notranslate"><span class="pre">UNKNOWN_LABEL</span></code> outside the areas.</p></li>
+</ul>
+</p>
 </dd>
 </dl>
 </dd></dl>
@@ -3148,6 +3312,7 @@ using the ‘onpress2’ function.</p>
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="getting_started.html">Getting started</a></li>
 <li class="toctree-l1"><a class="reference internal" href="getting_started.html#grain-extraction-and-clustering">Grain extraction and clustering</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting_started.html#learning-from-finished-areas-of-an-image">Learning from finished areas of an image</a></li>
 <li class="toctree-l1"><a class="reference internal" href="getting_started.html#finetuning-the-u-net-model">Finetuning the U-Net model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="getting_started.html#training-the-u-net-model-from-scratch">Training the U-Net model from scratch</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">API Reference</a><ul>

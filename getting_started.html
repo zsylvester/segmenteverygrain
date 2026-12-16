@@ -114,7 +114,7 @@ Grains should be well defined in the image and not too small (e.g., only a few p
 <span class="n">plt</span><span class="o">.</span><span class="n">yticks</span><span class="p">([])</span>
 </pre></div>
 </div>
-<p>The black dots in the figure represent the SAM prompts that will be used for grain segmentation. If the U-Net segmentation is of low quality, the base model can be (and should be) finetuned using the steps outlined <a class="reference internal" href="#finetuning-the-u-net-model"><span class="std std-ref">below</span></a>.</p>
+<p>The black dots in the figure represent the SAM prompts that will be used for grain segmentation. If the U-Net segmentation is of low quality, the model can be taught the image from a few corrected areas (see <a class="reference internal" href="#learning-from-finished-areas-of-an-image"><span class="std std-ref">Learning from finished areas of an image</span></a>), or finetuned on new training data using the steps outlined <a class="reference internal" href="#finetuning-the-u-net-model"><span class="std std-ref">below</span></a>.</p>
 </section>
 <section id="sam-segmentation">
 <h2>SAM segmentation<a class="headerlink" href="#sam-segmentation" title="Link to this heading">¶</a></h2>
@@ -204,6 +204,9 @@ The default colormaps are ‘viridis’ and, for directions, ‘hsv’; any othe
 <li><p><strong>Ctrl</strong> (hold): Temporarily hide all grain masks</p></li>
 <li><p><strong>Esc</strong>: Remove all prompts and unselect all grains</p></li>
 <li><p><strong>c</strong>: Create grain from existing prompts (alternative to auto-create)</p></li>
+<li><p><strong>h</strong> (hold): Show the coverage mask (unsegmented areas in red)</p></li>
+<li><p><strong>a</strong>: Mark the part of the image in view as a finished area (see <a class="reference internal" href="#learning-from-finished-areas-of-an-image"><span class="std std-ref">Learning from finished areas of an image</span></a>)</p></li>
+<li><p><strong>Shift + a</strong>: Remove the last finished area</p></li>
 </ul>
 <p>After editing, retrieve the updated grains and deactivate the interactive features:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">grains</span> <span class="o">=</span> <span class="n">plot</span><span class="o">.</span><span class="n">get_grains</span><span class="p">()</span>  <span class="c1"># Get the edited list of grains</span>
@@ -587,8 +590,75 @@ of how the models can be loaded and used for segmenting an image and QC-ing the 
 <p>For training a new U-Net model or fine tuning the existing one, GPU access is necessary. The easiest way of getting access to a powerful GPU is Google Colab. In inference mode, a moderately powerful computer with at least 16 GB of memory should be enough. That said, larger CPU speeds and more memory will significantly reduce inference time.</p>
 </section>
 </section>
+<section id="learning-from-finished-areas-of-an-image">
+<h1>Learning from finished areas of an image<a class="headerlink" href="#learning-from-finished-areas-of-an-image" title="Link to this heading">¶</a></h1>
+<p>When the U-Net model does poorly on an image (many grains are missed, or
+neighboring grains are merged), the quickest remedy is to teach the model
+that image from a small part of it. Correct the segmentation in one or more
+rectangles of the image, so that every grain in them is outlined (with the
+<a class="reference internal" href="#interactive-editing-of-results"><span class="std std-ref">interactive editing tools</span></a>, for
+example); these are the <em>finished areas</em>. Because every grain in a finished
+area is outlined, whatever is not a grain there is known to be background.
+Nothing is assumed about the rest of the image: its pixels are marked as
+unknown and take no part in the training. <code class="docutils literal notranslate"><span class="pre">fine_tune_on_areas</span></code> then trains
+a copy of the model on patches cut from the finished areas:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># finished areas as (xmin, ymin, xmax, ymax), in pixels</span>
+<span class="n">areas</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">200</span><span class="p">,</span> <span class="mi">300</span><span class="p">,</span> <span class="mi">900</span><span class="p">,</span> <span class="mi">1000</span><span class="p">),</span> <span class="p">(</span><span class="mi">3000</span><span class="p">,</span> <span class="mi">1500</span><span class="p">,</span> <span class="mi">3700</span><span class="p">,</span> <span class="mi">2200</span><span class="p">)]</span>
+<span class="n">tuned_model</span><span class="p">,</span> <span class="n">summary</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">fine_tune_on_areas</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">image</span><span class="p">,</span> <span class="n">plot</span><span class="o">.</span><span class="n">grains</span><span class="p">,</span> <span class="n">areas</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s1">'start_loss'</span><span class="p">],</span> <span class="n">summary</span><span class="p">[</span><span class="s1">'end_loss'</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>The grains can be given as <code class="docutils literal notranslate"><span class="pre">Grain</span></code> objects, as shapely polygons (such as
+<code class="docutils literal notranslate"><span class="pre">all_grains</span></code>), or as a label mask of the whole image (0 for background, 1
+for grains, 2 for grain boundaries). Grains outside the areas are ignored.</p>
+<p>The areas can also be marked in a <code class="docutils literal notranslate"><span class="pre">GrainPlot</span></code>: zoom in on a part of the
+image, correct the grains there, and press <code class="docutils literal notranslate"><span class="pre">a</span></code>. The part of the image in
+view becomes a finished area, drawn as a dashed white rectangle;
+<code class="docutils literal notranslate"><span class="pre">Shift</span> <span class="pre">+</span> <span class="pre">a</span></code> removes the last one. The areas are kept in
+<code class="docutils literal notranslate"><span class="pre">plot.finished_areas</span></code>, and the plot passes them on together with its
+grains:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">tuned_model</span><span class="p">,</span> <span class="n">summary</span> <span class="o">=</span> <span class="n">plot</span><span class="o">.</span><span class="n">learn_from_finished_areas</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">plot.mark_finished_area((xmin,</span> <span class="pre">ymin,</span> <span class="pre">xmax,</span> <span class="pre">ymax))</span></code> marks an area from its
+coordinates, and <code class="docutils literal notranslate"><span class="pre">plot.clear_finished_areas()</span></code> removes them all. Areas less
+than 48 pixels across are refused.</p>
+<p>The training takes 150 steps by default (about ten seconds on an Apple
+M-series GPU). Only the decoder of the U-Net is changed, and batch
+normalization keeps the statistics it has; with so little to learn from, this
+is what keeps the model from forgetting what it knew. The model that was
+passed in is left as it is. The image is then segmented again with the new
+model:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">image_pred</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">predict_image</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">tuned_model</span><span class="p">,</span> <span class="n">I</span><span class="o">=</span><span class="mi">256</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>A few points to keep in mind:</p>
+<ul class="simple">
+<li><p>Two or more areas in different parts of the image are more reliable than
+one, and the areas should include typical background as well as grains.</p></li>
+<li><p>Every grain in a finished area must be outlined: a grain left out is taught
+to the model as background.</p></li>
+<li><p>The result is a model for this image and for images like it, not a better
+general model: on other kinds of images it can do worse than the model it
+started from. Save it under a name of its own
+(<code class="docutils literal notranslate"><span class="pre">seg.save_unet(tuned_model,</span> <span class="pre">'my_image_model.pt')</span></code>).</p></li>
+</ul>
+<p>As an example, with two 600 x 600 pixel areas in the left half of the
+5472 x 3648 pixel image of Mair et al. in the <code class="docutils literal notranslate"><span class="pre">examples</span></code> folder, the mean
+intersection over union of the U-Net prediction in the right half of the
+image, which the training did not see, went from 0.56 to 0.66 (from 0.44 to
+0.56 for the grain boundaries).</p>
+<p>Patches with unknown pixels can be used in the general training workflow as
+well: <code class="docutils literal notranslate"><span class="pre">weighted_crossentropy</span></code> leaves out every pixel whose label is not a
+class of the model (by convention 255, <code class="docutils literal notranslate"><span class="pre">training.UNKNOWN_LABEL</span></code>), and
+<code class="docutils literal notranslate"><span class="pre">finished_area_patches</span></code> cuts such patches from an image, its mask and a set
+of areas.</p>
+</section>
 <section id="finetuning-the-u-net-model">
 <h1>Finetuning the U-Net model<a class="headerlink" href="#finetuning-the-u-net-model" title="Link to this heading">¶</a></h1>
+<p>The workflow in this section trains the model on fully interpreted images and
+is the way to improve it for a whole class of images; for a single image, see
+<a class="reference internal" href="#learning-from-finished-areas-of-an-image"><span class="std std-ref">Learning from finished areas of an image</span></a> above.</p>
 <p>The last section of the <a class="reference external" href="https://github.com/zsylvester/segmenteverygrain/blob/main/notebooks/Segment_every_grain.ipynb">Segment_every_grain.ipynb</a> notebook shows how to finetune the U-Net model. The first step is to create patches (usually 256x256 pixels in size) from the images and the corresponding masks that you want to use for training.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">image_dir</span><span class="p">,</span> <span class="n">mask_dir</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">patchify_training_data</span><span class="p">(</span><span class="n">input_dir</span><span class="p">,</span> <span class="n">patch_dir</span><span class="p">)</span>
 </pre></div>
@@ -709,6 +779,7 @@ and returns them as a dictionary.</p>
 <li class="toctree-l2"><a class="reference internal" href="#hardware-requirements">Hardware requirements</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="#learning-from-finished-areas-of-an-image">Learning from finished areas of an image</a></li>
 <li class="toctree-l1"><a class="reference internal" href="#finetuning-the-u-net-model">Finetuning the U-Net model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="#training-the-u-net-model-from-scratch">Training the U-Net model from scratch</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api_reference.html">API Reference</a></li>

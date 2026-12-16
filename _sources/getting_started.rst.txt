@@ -97,7 +97,7 @@ The U-Net prediction should be QC-d before running the SAM segmentation:
    plt.xticks([])
    plt.yticks([])
 
-The black dots in the figure represent the SAM prompts that will be used for grain segmentation. If the U-Net segmentation is of low quality, the base model can be (and should be) finetuned using the steps outlined :ref:`below<Finetuning the U-Net model>`.
+The black dots in the figure represent the SAM prompts that will be used for grain segmentation. If the U-Net segmentation is of low quality, the model can be taught the image from a few corrected areas (see :ref:`Learning from finished areas of an image`), or finetuned on new training data using the steps outlined :ref:`below<Finetuning the U-Net model>`.
 
 SAM segmentation
 ~~~~~~~~~~~~~~~~
@@ -202,6 +202,9 @@ Interactive controls (also shown in the figure title bar):
 * **Ctrl** (hold): Temporarily hide all grain masks
 * **Esc**: Remove all prompts and unselect all grains
 * **c**: Create grain from existing prompts (alternative to auto-create)
+* **h** (hold): Show the coverage mask (unsegmented areas in red)
+* **a**: Mark the part of the image in view as a finished area (see :ref:`Learning from finished areas of an image`)
+* **Shift + a**: Remove the last finished area
 
 After editing, retrieve the updated grains and deactivate the interactive features:
 
@@ -634,8 +637,88 @@ Hardware requirements
 For training a new U-Net model or fine tuning the existing one, GPU access is necessary. The easiest way of getting access to a powerful GPU is Google Colab. In inference mode, a moderately powerful computer with at least 16 GB of memory should be enough. That said, larger CPU speeds and more memory will significantly reduce inference time.
 
 
+Learning from finished areas of an image
+----------------------------------------
+
+When the U-Net model does poorly on an image (many grains are missed, or
+neighboring grains are merged), the quickest remedy is to teach the model
+that image from a small part of it. Correct the segmentation in one or more
+rectangles of the image, so that every grain in them is outlined (with the
+:ref:`interactive editing tools<Interactive editing of results>`, for
+example); these are the *finished areas*. Because every grain in a finished
+area is outlined, whatever is not a grain there is known to be background.
+Nothing is assumed about the rest of the image: its pixels are marked as
+unknown and take no part in the training. ``fine_tune_on_areas`` then trains
+a copy of the model on patches cut from the finished areas:
+
+.. code-block:: python
+
+   # finished areas as (xmin, ymin, xmax, ymax), in pixels
+   areas = [(200, 300, 900, 1000), (3000, 1500, 3700, 2200)]
+   tuned_model, summary = seg.fine_tune_on_areas(model, image, plot.grains, areas)
+   print(summary['start_loss'], summary['end_loss'])
+
+The grains can be given as ``Grain`` objects, as shapely polygons (such as
+``all_grains``), or as a label mask of the whole image (0 for background, 1
+for grains, 2 for grain boundaries). Grains outside the areas are ignored.
+
+The areas can also be marked in a ``GrainPlot``: zoom in on a part of the
+image, correct the grains there, and press ``a``. The part of the image in
+view becomes a finished area, drawn as a dashed white rectangle;
+``Shift + a`` removes the last one. The areas are kept in
+``plot.finished_areas``, and the plot passes them on together with its
+grains:
+
+.. code-block:: python
+
+   tuned_model, summary = plot.learn_from_finished_areas(model)
+
+``plot.mark_finished_area((xmin, ymin, xmax, ymax))`` marks an area from its
+coordinates, and ``plot.clear_finished_areas()`` removes them all. Areas less
+than 48 pixels across are refused.
+
+The training takes 150 steps by default (about ten seconds on an Apple
+M-series GPU). Only the decoder of the U-Net is changed, and batch
+normalization keeps the statistics it has; with so little to learn from, this
+is what keeps the model from forgetting what it knew. The model that was
+passed in is left as it is. The image is then segmented again with the new
+model:
+
+.. code-block:: python
+
+   image_pred = seg.predict_image(image, tuned_model, I=256)
+
+A few points to keep in mind:
+
+* Two or more areas in different parts of the image are more reliable than
+  one, and the areas should include typical background as well as grains.
+* Every grain in a finished area must be outlined: a grain left out is taught
+  to the model as background.
+* The result is a model for this image and for images like it, not a better
+  general model: on other kinds of images it can do worse than the model it
+  started from. Save it under a name of its own
+  (``seg.save_unet(tuned_model, 'my_image_model.pt')``).
+
+As an example, with two 600 x 600 pixel areas in the left half of the
+5472 x 3648 pixel image of Mair et al. in the ``examples`` folder, the mean
+intersection over union of the U-Net prediction in the right half of the
+image, which the training did not see, went from 0.56 to 0.66 (from 0.44 to
+0.56 for the grain boundaries).
+
+Patches with unknown pixels can be used in the general training workflow as
+well: ``weighted_crossentropy`` leaves out every pixel whose label is not a
+class of the model (by convention 255, ``training.UNKNOWN_LABEL``), and
+``finished_area_patches`` cuts such patches from an image, its mask and a set
+of areas.
+
+
 Finetuning the U-Net model
 --------------------------
+
+The workflow in this section trains the model on fully interpreted images and
+is the way to improve it for a whole class of images; for a single image, see
+:ref:`Learning from finished areas of an image` above.
+
 
 The last section of the `Segment_every_grain.ipynb <https://github.com/zsylvester/segmenteverygrain/blob/main/notebooks/Segment_every_grain.ipynb>`_ notebook shows how to finetune the U-Net model. The first step is to create patches (usually 256x256 pixels in size) from the images and the corresponding masks that you want to use for training.
 

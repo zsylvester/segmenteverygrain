@@ -97,6 +97,8 @@
 </li>
       <li><a href="api_reference.html#segmenteverygrain.GrainPlot.clear_box">clear_box() (segmenteverygrain.GrainPlot method)</a>
 </li>
+      <li><a href="api_reference.html#segmenteverygrain.GrainPlot.clear_finished_areas">clear_finished_areas() (segmenteverygrain.GrainPlot method)</a>
+</li>
       <li><a href="api_reference.html#segmenteverygrain.GrainPlot.clear_grains">clear_grains() (segmenteverygrain.GrainPlot method)</a>
 </li>
       <li><a href="api_reference.html#segmenteverygrain.GrainPlot.clear_info">clear_info() (segmenteverygrain.GrainPlot method)</a>
@@ -197,11 +199,15 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api_reference.html#segmenteverygrain.find_connected_components">find_connected_components() (in module segmenteverygrain)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api_reference.html#segmenteverygrain.find_grain_size_classes">find_grain_size_classes() (in module segmenteverygrain)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api_reference.html#segmenteverygrain.find_overlapping_polygons">find_overlapping_polygons() (in module segmenteverygrain)</a>
+</li>
+      <li><a href="api_reference.html#segmenteverygrain.fine_tune_on_areas">fine_tune_on_areas() (in module segmenteverygrain)</a>
+</li>
+      <li><a href="api_reference.html#segmenteverygrain.finished_area_patches">finished_area_patches() (in module segmenteverygrain)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -267,6 +273,8 @@
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api_reference.html#segmenteverygrain.GrainPlot.learn_from_finished_areas">learn_from_finished_areas() (segmenteverygrain.GrainPlot method)</a>
+</li>
       <li><a href="api_reference.html#segmenteverygrain.load_image">load_image() (in module segmenteverygrain)</a>
 </li>
       <li><a href="api_reference.html#segmenteverygrain.load_unet">load_unet() (in module segmenteverygrain)</a>
@@ -281,12 +289,14 @@
 </li>
       <li><a href="api_reference.html#segmenteverygrain.make_square">make_square() (in module segmenteverygrain)</a>
 </li>
-      <li><a href="api_reference.html#segmenteverygrain.OrientationStatistics.mean_direction">mean_direction (segmenteverygrain.OrientationStatistics attribute)</a>
+      <li><a href="api_reference.html#segmenteverygrain.GrainPlot.mark_finished_area">mark_finished_area() (segmenteverygrain.GrainPlot method)</a>
 </li>
-      <li><a href="api_reference.html#segmenteverygrain.Grain.measure">measure() (segmenteverygrain.Grain method)</a>
+      <li><a href="api_reference.html#segmenteverygrain.OrientationStatistics.mean_direction">mean_direction (segmenteverygrain.OrientationStatistics attribute)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api_reference.html#segmenteverygrain.Grain.measure">measure() (segmenteverygrain.Grain method)</a>
+</li>
       <li><a href="api_reference.html#segmenteverygrain.measure_shape">measure_shape() (in module segmenteverygrain)</a>
 
       <ul>
@@ -389,9 +399,11 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api_reference.html#segmenteverygrain.rasterize_grains">rasterize_grains() (in module segmenteverygrain)</a>
 </li>
+      <li><a href="api_reference.html#segmenteverygrain.read_polygons">read_polygons() (in module segmenteverygrain)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api_reference.html#segmenteverygrain.read_polygons">read_polygons() (in module segmenteverygrain)</a>
+      <li><a href="api_reference.html#segmenteverygrain.GrainPlot.remove_finished_area">remove_finished_area() (segmenteverygrain.GrainPlot method)</a>
 </li>
       <li><a href="api_reference.html#segmenteverygrain.GrainShape.roundness">roundness (segmenteverygrain.GrainShape attribute)</a>
 </li>
@@ -513,6 +525,7 @@
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="getting_started.html">Getting started</a></li>
 <li class="toctree-l1"><a class="reference internal" href="getting_started.html#grain-extraction-and-clustering">Grain extraction and clustering</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting_started.html#learning-from-finished-areas-of-an-image">Learning from finished areas of an image</a></li>
 <li class="toctree-l1"><a class="reference internal" href="getting_started.html#finetuning-the-u-net-model">Finetuning the U-Net model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="getting_started.html#training-the-u-net-model-from-scratch">Training the U-Net model from scratch</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api_reference.html">API Reference</a></li>
