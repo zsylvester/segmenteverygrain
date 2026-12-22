@@ -18,6 +18,15 @@
 For those who do not use Python, the same workflow is available as a free native app, *Segment Every Grain*, for [iPhone and iPad](https://apps.apple.com/us/app/segment-every-grain/id6843790072) (App Store) and for [Mac](https://apps.apple.com/us/app/segment-every-grain/id6843790072?platform=mac) (Mac App Store). The apps find the grains in a photo with the same U-Net model and with SAM 2.1, let the result be corrected by hand, and report the grain size distribution and the shape and orientation of the grains. Both models run on the device, so the apps can be used in the field without a network connection. Grain outlines are saved in the GeoJSON format of this package, so that a segmentation started in an app can be continued in Python, and the other way around. The [user guide](https://zsylvester.github.io/segment-every-grain/) explains how to use the apps.
 
 
+## Desktop app for Windows
+
+The package also contains a desktop app, written in Python, for computers on which the native apps are not available. It has been tested on Windows 11. It opens an image, segments it, lets the grains be corrected by hand, sets the scale, exports the measurements, and teaches the U-Net from corrected areas of the image:
+```
+pip install "segmenteverygrain[app]"
+segmenteverygrain-app
+```
+The models (~870 MB) are downloaded the first time the app is started.
+
 ## Requirements
 
 Python 3.10 or higher. All dependencies (PyTorch, SAM 2, and others) are handled by the conda environment file or by pip — see the installation instructions below. The U-Net and SAM 2 models run on NVIDIA GPUs (CUDA), Apple Silicon GPUs (MPS), or the CPU.

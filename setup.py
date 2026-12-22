@@ -22,6 +22,8 @@ setuptools.setup(
         'scipy','pillow','scikit-image','tqdm','opencv-python',
         'networkx','rasterio','shapely','torch','torchvision','sam2',
         'scikit-learn','rtree','pandas','geopandas'],
+    extras_require={'app': ['PySide6']},
+    entry_points={'gui_scripts': ['segmenteverygrain-app = segmenteverygrain.app:main']},
     license_files=[],
     classifiers=[
         "Programming Language :: Python :: 3",

@@ -110,6 +110,21 @@ Two trained models are needed to run the segmentation workflow:
   `this link <https://huggingface.co/facebook/sam2.1-hiera-large/resolve/main/sam2.1_hiera_large.pt>`_
   and place it in the ``models`` folder.
 
+Desktop app
+~~~~~~~~~~~
+
+The package contains a desktop app with which images can be segmented without
+writing Python. It needs PySide6, which is installed with the ``app`` extra:
+
+.. code-block:: shell
+
+   pip install "segmenteverygrain[app]"
+   segmenteverygrain-app
+
+The app uses the model files of a cloned repository if it is installed from
+there (``pip install -e ".[app]"``); otherwise it downloads them the first time it
+is started, into the folder ``.segmenteverygrain`` of the home directory.
+
 Verifying the installation
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 

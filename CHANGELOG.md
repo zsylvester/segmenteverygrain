@@ -2,6 +2,19 @@
 
 All notable changes to `segmenteverygrain` are documented here.
 
+## [Unreleased]
+
+### Added
+
+- **Desktop app.** The new `app` module is a window around the package for
+  those who do not use Python, on Windows in particular, where the
+  SegmentEveryGrain apps are not available: it segments an image, lets the
+  grains be corrected with `GrainPlot`, sets the scale, exports the
+  measurements, the outlines and an annotated image, and teaches the U-Net
+  from finished areas. Install it with `pip install segmenteverygrain[app]`
+  and start it with `segmenteverygrain-app`. The models are downloaded the
+  first time.
+
 ## [0.7.0]
 
 ### Added
